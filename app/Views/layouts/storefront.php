@@ -13,21 +13,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/fox-design.css?v=9">
+    <link rel="stylesheet" href="/assets/css/fox-design.css?v=10">
     <?php if (($bodyClass ?? '') === 'is-home'): ?>
         <?php $heroDesktop = $sections['hero']['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg'; ?>
         <?php $heroMobile = $sections['hero']['image_mobile'] ?: $heroDesktop; ?>
-        <link rel="preload" as="image" href="<?= esc($heroDesktop, 'attr') ?>" media="(min-width: 701px) and (orientation: landscape), (min-width: 1101px)">
-        <link rel="preload" as="image" href="<?= esc($heroMobile, 'attr') ?>" media="(max-width: 700px), (max-width: 1100px) and (orientation: portrait)">
-        <link rel="stylesheet" href="/assets/css/fox-home.css?v=9">
+        <link rel="preload" as="image" href="<?= esc($heroDesktop, 'attr') ?>" media="(min-width: 901px)">
+        <link rel="preload" as="image" href="<?= esc($heroMobile, 'attr') ?>" media="(max-width: 900px)">
+        <link rel="stylesheet" href="/assets/css/fox-home.css?v=10">
     <?php else: ?>
-        <link rel="stylesheet" href="/assets/css/fox-pages.css?v=9">
+        <?php if (! empty($arrivalsHero) && ! empty($arrivalsImage)): ?>
+            <link rel="preload" as="image" href="<?= esc($arrivalsImage, 'attr') ?>">
+        <?php endif; ?>
+        <link rel="stylesheet" href="/assets/css/fox-pages.css?v=10">
     <?php endif; ?>
     <?php if (! empty($loadStudio)): ?>
-        <link rel="stylesheet" href="/assets/css/fox-studio.css?v=9">
+        <link rel="stylesheet" href="/assets/css/fox-studio.css?v=10">
     <?php endif; ?>
 </head>
-<body class="<?= esc(trim(($bodyClass ?? '') . (! empty($studioHero) ? ' has-studio-hero' : '')), 'attr') ?>">
+<body class="<?= esc(trim(($bodyClass ?? '') . (! empty($studioHero) ? ' has-studio-hero' : '') . (! empty($arrivalsHero) ? ' has-fullscreen-arrivals' : '')), 'attr') ?>">
 <a class="fox-skip" href="#fox-main">Skip to content</a>
 
 <?php $path = trim(service('uri')->getPath(), '/'); ?>
@@ -162,6 +165,20 @@
     </div>
 </footer>
 
+<?php if (! empty($adminPreview)): ?>
+<aside class="fox-admin-preview-bar" aria-label="Administrator preview toolbar">
+    <span class="fox-admin-preview-badge">Admin Mode &middot; <?= esc($adminPreview['name']) ?></span>
+    <nav class="fox-admin-preview-links">
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/products">Products</a>
+        <a href="/admin/inventory">Inventory</a>
+        <a href="/admin/coupons">Offers</a>
+        <a href="/admin/cms">CMS</a>
+        <a href="/admin" class="is-return">Return to Admin &rarr;</a>
+    </nav>
+</aside>
+<?php endif; ?>
+
 <aside id="fox-mobile-drawer" class="fox-drawer is-left" aria-label="Mobile navigation">
     <div class="fox-drawer-head">
         <span class="fox-brand"><span class="fox-brand-mark">FOX</span><span class="fox-brand-sub">Apparels</span></span>
@@ -185,11 +202,25 @@
 
 <dialog id="fox-quickview" class="fox-quickview" aria-label="Quick view"></dialog>
 
+<?php if (! empty($adminPreview)): ?>
+<aside class="fox-admin-bar" aria-label="Administrator storefront preview">
+    <span class="fox-admin-bar-badge">Admin Mode · <?= esc($adminPreview['name']) ?></span>
+    <nav class="fox-admin-bar-links">
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/products">Products</a>
+        <a href="/admin/inventory">Inventory</a>
+        <a href="/admin/coupons">Offers</a>
+        <a href="/admin/cms">Homepage CMS</a>
+        <a href="/admin/logout">Sign out</a>
+    </nav>
+</aside>
+<?php endif; ?>
+
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-<script src="/assets/js/fox-select.js?v=9"></script>
-<script src="/assets/js/fox-app.js?v=9"></script>
+<script src="/assets/js/fox-select.js?v=10"></script>
+<script src="/assets/js/fox-app.js?v=10"></script>
 <?php if (($bodyClass ?? '') === 'is-home'): ?>
-    <script src="/assets/js/fox-home.js?v=9"></script>
+    <script src="/assets/js/fox-home.js?v=10"></script>
 <?php endif; ?>
 <?php if (! empty($loadCatalogue)): ?>
     <script src="/assets/js/fox-catalogue.js?v=9"></script>

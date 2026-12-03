@@ -69,48 +69,11 @@ class CartController extends BaseStoreController
             return fox_json(false, 'Invalid product.', [], [], 422);
         }
 
-        $userId = $this->getCustomerId();
-        $sessId = $this->getSessionKey();
-        $now    = date('Y-m-d H:i:s');
-
-        $wl = $userId
-            ? $this->db->table('wishlists')->where('user_id', $userId)->get()->getRowArray()
-            : $this->db->table('wishlists')->where('session_id', $sessId)->get()->getRowArray();
-
-        if (! $wl) {
-            $this->db->table('wishlists')->insert([
-                'user_id'    => $userId,
-                'session_id' => $sessId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-            $wlId = (int) $this->db->insertID();
-        } else {
-            $wlId = (int) $wl['id'];
-        }
-
-        $exists = $this->db->table('wishlist_items')
-            ->where('wishlist_id', $wlId)
-            ->where('product_id', $productId)
-            ->get()
-            ->getRowArray();
-
-        if ($exists) {
-            $this->db->table('wishlist_items')->where('id', $exists['id'])->delete();
-            $inWishlist = false;
-            $msg = 'Removed from wishlist.';
-        } else {
-            $this->db->table('wishlist_items')->insert([
-                'wishlist_id' => $wlId,
-                'product_id'  => $productId,
-                'created_at'  => $now,
-            ]);
-            $inWishlist = true;
-            $msg = 'Saved to wishlist.';
-        }
-
-        $count = $this->db->table('wishlist_items')->where('wishlist_id', $wlId)->countAllResults();
-        return fox_json(true, $msg, ['in_wishlist' => $inWishlist, 'count' => $count]);
+        $res = $this->wishlistService->toggle($this->getCustomerId(), $this->getSessionKey(), $productId);
+        return fox_json(true, $res['message'], [
+            'in_wishlist' => $res['in_wishlist'],
+            'count'       => $res['count'],
+        ]);
     }
 
     public function ajaxNewsletter()

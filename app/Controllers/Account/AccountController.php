@@ -31,6 +31,12 @@ class AccountController extends BaseStoreController
             return redirect()->back()->withInput()->with('error', 'Invalid email or password.');
         }
 
+        if ((int) ($user['is_admin'] ?? 0) === 1) {
+            return redirect()->to('/admin/login')->with('error', 'Administrator accounts must sign in through the administration portal.');
+        }
+
+        $guestKey = $this->getSessionKey();
+        session()->remove(['admin_logged_in', 'admin_user_id', 'admin_name', 'admin_email']);
         session()->regenerate();
         session()->set([
             'customer_logged_in' => true,
@@ -39,10 +45,16 @@ class AccountController extends BaseStoreController
         ]);
 
         $this->db->table('users')->where('id', $user['id'])->update(['last_login_at' => date('Y-m-d H:i:s')]);
-        // Merge guest cart into user cart
-        $this->cartService->getOrCreateCart((int) $user['id'], $this->getSessionKey());
+        $mergeRes = $this->cartService->mergeGuestIntoCustomer($guestKey, (int) $user['id']);
+        $this->wishlistService->mergeGuestIntoCustomer($guestKey, (int) $user['id']);
+        $this->rotateGuestSessionKey();
 
-        return redirect()->to('/account')->with('success', 'Welcome back, ' . $user['name'] . '.');
+        $welcome = 'Welcome back, ' . $user['name'] . '.';
+        if (! empty($mergeRes['notices'])) {
+            $welcome .= ' ' . implode(' ', $mergeRes['notices']);
+        }
+
+        return redirect()->to('/account')->with('success', $welcome);
     }
 
     public function registerForm()
@@ -92,6 +104,8 @@ class AccountController extends BaseStoreController
             $this->db->table('user_roles')->insert(['user_id' => $userId, 'role_id' => $custRole->id]);
         }
 
+        $guestKey = $this->getSessionKey();
+        session()->remove(['admin_logged_in', 'admin_user_id', 'admin_name', 'admin_email']);
         session()->regenerate();
         session()->set([
             'customer_logged_in' => true,
@@ -99,13 +113,28 @@ class AccountController extends BaseStoreController
             'customer_name'      => trim((string) $this->request->getPost('name')),
         ]);
 
+        $this->cartService->mergeGuestIntoCustomer($guestKey, $userId);
+        $this->wishlistService->mergeGuestIntoCustomer($guestKey, $userId);
+        $this->rotateGuestSessionKey();
+
         return redirect()->to('/account')->with('success', 'Your FOX APPARELS account has been created.');
     }
 
     public function logout()
     {
+        $userId      = $this->getCustomerId();
+        $oldGuestKey = session()->get('fox_guest_key');
+
+        $this->cartService->detachUserCartSession($userId, $oldGuestKey);
+        $this->wishlistService->detachUserWishlistSession($userId, $oldGuestKey);
+
         session()->remove(['customer_logged_in', 'customer_user_id', 'customer_name']);
-        return redirect()->to('/')->with('success', 'You have been signed out.');
+        session()->regenerate(true);
+        $this->rotateGuestSessionKey();
+
+        return redirect()->to('/')
+            ->setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate')
+            ->with('success', 'You have been signed out.');
     }
 
     private function accountView(string $view, string $section, string $title, array $data = []): string

@@ -135,20 +135,22 @@ class ShopController extends BaseStoreController
         $sizes   = $this->db->table('product_sizes')->where($usedBy('size_id'), null, false)->orderBy('sort_order', 'ASC')->get()->getResultArray();
 
         return view('catalogue/shop', $this->storeViewData([
-            'pageTitle'  => $heading . ' — FOX APPARELS',
-            'heading'    => $heading,
-            'mode'       => $mode,
-            'category'   => $category,
-            'products'   => $result['products'],
-            'totalCount' => $result['total'],
-            'colours'    => $colours,
-            'sizes'      => $sizes,
-            'filters'    => $filters,
-            'showStudio' => $showStudio,
-            'studioHero' => $showStudio && $studioData !== null,
+            'pageTitle'     => $heading . ' — FOX APPARELS',
+            'heading'       => $heading,
+            'mode'          => $mode,
+            'category'      => $category,
+            'products'      => $result['products'],
+            'totalCount'    => $result['total'],
+            'colours'       => $colours,
+            'sizes'         => $sizes,
+            'filters'       => $filters,
+            'showStudio'    => $showStudio,
+            'studioHero'    => $showStudio && $studioData !== null,
+            'arrivalsHero'  => $mode === 'new-arrivals',
+            'arrivalsImage' => fox_setting('new_arrivals_hero_image', '/assets/images/homepage/shop-the-look.jpg'),
             'loadCatalogue' => true,
-            'loadStudio' => $showStudio && $studioData !== null,
-            'studioData' => $studioData,
+            'loadStudio'    => $showStudio && $studioData !== null,
+            'studioData'    => $studioData,
         ]));
     }
 

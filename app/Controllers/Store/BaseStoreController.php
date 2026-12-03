@@ -4,6 +4,7 @@ namespace App\Controllers\Store;
 
 use App\Controllers\BaseController;
 use App\Services\CartService;
+use App\Services\WishlistService;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
@@ -11,18 +12,45 @@ class BaseStoreController extends BaseController
 {
     protected BaseConnection $db;
     protected CartService $cartService;
+    protected WishlistService $wishlistService;
 
     public function initController(\CodeIgniter\HTTP\RequestInterface $request, \CodeIgniter\HTTP\ResponseInterface $response, \Psr\Log\LoggerInterface $logger): void
     {
         parent::initController($request, $response, $logger);
-        $this->db          = Database::connect();
-        $this->cartService = new CartService($this->db);
+        $this->db              = Database::connect();
+        $this->cartService     = new CartService($this->db);
+        $this->wishlistService = new WishlistService($this->db);
+        $this->response->setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+        $this->response->setHeader('Pragma', 'no-cache');
     }
 
     protected function getCustomerId(): ?int
     {
-        $id = session()->get('customer_user_id');
+        $session = session();
+        if (! $session->get('customer_logged_in') || $session->get('admin_logged_in')) {
+            return null;
+        }
+        $id = $session->get('customer_user_id');
         return $id ? (int) $id : null;
+    }
+
+    protected function getAdminPreview(): ?array
+    {
+        $session = session();
+        $adminId = (int) $session->get('admin_user_id');
+        if (! $session->get('admin_logged_in') || $adminId <= 0) {
+            return null;
+        }
+        $admin = $this->db->table('users')
+            ->select('id, name, email')
+            ->where('id', $adminId)
+            ->where('is_admin', 1)
+            ->where('status', 'active')
+            ->where('deleted_at IS NULL', null, false)
+            ->get()
+            ->getRowArray();
+
+        return $admin ?: null;
     }
 
     protected function getSessionKey(): string
@@ -32,6 +60,13 @@ class BaseStoreController extends BaseController
             $session->set('fox_guest_key', bin2hex(random_bytes(16)));
         }
         return (string) $session->get('fox_guest_key');
+    }
+
+    protected function rotateGuestSessionKey(): string
+    {
+        $key = bin2hex(random_bytes(16));
+        session()->set('fox_guest_key', $key);
+        return $key;
     }
 
     /**
@@ -48,24 +83,16 @@ class BaseStoreController extends BaseController
             ->get()
             ->getResultArray();
 
-        $cart = $this->cartService->getCartSummary($userId, $sessId);
-
-        // Wishlist count & product IDs
-        $wishlistProductIds = [];
-        $wl = $userId
-            ? $this->db->table('wishlists')->where('user_id', $userId)->get()->getRowArray()
-            : $this->db->table('wishlists')->where('session_id', $sessId)->get()->getRowArray();
-        if ($wl) {
-            $rows = $this->db->table('wishlist_items')->select('product_id')->where('wishlist_id', $wl['id'])->get()->getResultArray();
-            $wishlistProductIds = array_map('intval', array_column($rows, 'product_id'));
-        }
+        $cart               = $this->cartService->getCartSummary($userId, $sessId);
+        $wishlistProductIds = $this->wishlistService->getProductIds($userId, $sessId);
 
         return array_merge([
             'navCategories'      => $categories,
             'cartSummary'        => $cart,
             'wishlistProductIds' => $wishlistProductIds,
             'wishlistCount'      => count($wishlistProductIds),
-            'customerUser'       => $userId ? $this->db->table('users')->select('id, name, email, phone')->where('id', $userId)->get()->getRowArray() : null,
+            'customerUser'       => $userId ? $this->db->table('users')->select('id, name, email, phone')->where('id', $userId)->where('is_admin', 0)->where('status', 'active')->where('deleted_at IS NULL', null, false)->get()->getRowArray() : null,
+            'adminPreview'       => $this->getAdminPreview(),
             'isHeroHeader'       => false,
         ], $extra);
     }

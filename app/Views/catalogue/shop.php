@@ -20,16 +20,21 @@ $activeCat = $category['slug'] ?? $cat;
 
 <?php if ($isNew): ?>
     <section class="arrivals" id="arrivals-hero" aria-labelledby="arrivals-title">
-        <div class="arrivals-copy">
-            <p class="fox-label">The new edit &middot; Just arrived</p>
-            <h1 id="arrivals-title" class="arrivals-title">A fresh <em>point of view.</em></h1>
-            <p class="arrivals-line">The latest pieces to join the wardrobe, ready to wear with what you already love.</p>
-            <a class="fox-btn" href="#catalogue">Explore the latest</a>
-            <p class="arrivals-meta"><?= (int) $totalCount ?> new <?= (int) $totalCount === 1 ? 'piece' : 'pieces' ?><span>FOX APPARELS</span></p>
-        </div>
-        <figure class="arrivals-photo">
-            <img src="/assets/images/homepage/shop-the-look.jpg" alt="A FOX APPARELS knit polo and tailored trousers worn in a sunlit courtyard" fetchpriority="high">
+        <figure class="arrivals-media">
+            <img src="<?= esc($arrivalsImage ?? '/assets/images/homepage/shop-the-look.jpg', 'attr') ?>" alt="FOX APPARELS New Season Campaign" fetchpriority="high">
         </figure>
+        <div class="arrivals-overlay">
+            <div class="arrivals-copy">
+                <p class="arrivals-eyebrow">THE NEW SEASON / FOX EDIT 01</p>
+                <h1 id="arrivals-title" class="arrivals-title">A fresh <em>point of view.</em></h1>
+                <p class="arrivals-line">New pieces. New ways to wear them.</p>
+                <div class="arrivals-actions">
+                    <a class="arrivals-cta" href="#catalogue">Explore the latest <span aria-hidden="true">&rarr;</span></a>
+                    <span class="arrivals-count"><?= (int) $totalCount ?> <?= (int) $totalCount === 1 ? 'PIECE' : 'PIECES' ?> IN THE NEW EDIT</span>
+                </div>
+            </div>
+            <span class="arrivals-season" aria-hidden="true">SEASON EDIT &middot; <?= date('Y') ?></span>
+        </div>
     </section>
 <?php endif; ?>
 

@@ -185,7 +185,7 @@
     .studio-name { font-size: 1.2rem; }
     .studio-backdrops { order: 3; margin-left: auto; }
     .studio-mood { order: 2; }
-    .studio-mood span { display: none; }
+    .studio-mood > span:not(.fox-select) { display: none; }
     .studio-swatch { width: 26px; height: 28px; }
     .studio-auto { height: 24px; }
     .studio-words span { top: 42%; font-size: 27vw; }

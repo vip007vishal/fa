@@ -85,13 +85,13 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, text
 .fox-sizes button:disabled { color: var(--ash); text-decoration: line-through; opacity: .55; }
 
 /* ---------- floating pill header ---------- */
-.fox-header { position: fixed; top: var(--nav-top); left: 0; right: 0; z-index: 900; width: min(1080px, calc(100% - 48px)); margin-inline: auto; border-radius: 99px; background: rgba(250, 249, 245, .66); border: 1px solid rgba(23, 23, 21, .08); box-shadow: 0 6px 22px rgba(23, 23, 21, .07); transition: background-color .4s var(--ease), box-shadow .4s var(--ease); animation: foxDrop .7s var(--ease) both; }
+.fox-header { position: fixed; top: var(--nav-top); left: 0; right: 0; z-index: 900; width: min(1080px, calc(100% - 48px)); margin-inline: auto; border-radius: 99px; background: rgba(250, 249, 245, .78); border: 1px solid rgba(23, 23, 21, .1); box-shadow: 0 6px 22px rgba(23, 23, 21, .08); transition: background-color .4s var(--ease), box-shadow .4s var(--ease); animation: foxDrop .7s var(--ease) both; }
 /* the blur lives on a pseudo element so the mega menu can blur the page too */
 .fox-header::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; backdrop-filter: blur(25px) saturate(1.7); -webkit-backdrop-filter: blur(25px) saturate(1.7); }
 .fox-header.is-scrolled { background: rgba(250, 249, 245, .82); box-shadow: 0 12px 30px rgba(23, 23, 21, .12); }
 @keyframes foxDrop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
-body:not(.is-home):not(.has-studio-hero) main { padding-top: var(--header-h); }
-.is-home .fox-flash { padding-top: var(--header-h); }
+body:not(.is-home):not(.has-studio-hero):not(.has-fullscreen-arrivals) main { padding-top: var(--header-h); }
+.is-home .fox-flash, .has-fullscreen-arrivals .fox-flash { padding-top: var(--header-h); }
 .fox-header-inner { height: calc(var(--nav-h) - 2px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding-inline: 1.35rem .55rem; }
 .fox-brand { display: inline-flex; align-items: baseline; gap: .4rem; white-space: nowrap; }
 .fox-brand-mark { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; letter-spacing: .05em; line-height: 1; }
@@ -173,7 +173,7 @@ body:not(.is-home):not(.has-studio-hero) main { padding-top: var(--header-h); }
 .fox-card { position: relative; min-width: 0; transition: opacity .8s var(--ease), transform .9s var(--ease); }
 .fox-card-media { position: relative; aspect-ratio: 4 / 5; background: var(--porcelain); overflow: hidden; }
 .fox-card-media a { position: absolute; inset: 0; }
-.fox-card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease); }
+.fox-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease); }
 .fox-card.is-cutout .fox-card-media img { object-fit: contain; padding: 11% 9%; filter: drop-shadow(0 14px 16px rgba(23, 23, 21, .12)); }
 .fox-card:hover .fox-card-media img { transform: scale(1.045); }
 .fox-card.is-sold-out .fox-card-media img { opacity: .5; }
@@ -277,3 +277,13 @@ option:disabled { color: var(--ash); }
 
 /* readable by screen readers only; shared by every layout */
 .fox-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* discreet administrator storefront preview bar */
+.fox-admin-bar { position: fixed; left: 1rem; bottom: 1rem; z-index: 920; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; padding: .55rem 1rem; background: rgba(17, 18, 16, .92); color: var(--ivory); border: 1px solid rgba(214, 198, 159, .35); border-radius: 4px; font-size: .74rem; box-shadow: 0 12px 30px rgba(17, 18, 16, .28); backdrop-filter: blur(12px); }
+.fox-admin-bar-badge { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--champagne); font-size: .66rem; }
+.fox-admin-bar-links { display: flex; flex-wrap: wrap; gap: .45rem .85rem; }
+.fox-admin-bar-links a { color: var(--ivory-soft); text-decoration: none; opacity: .88; transition: opacity .2s, color .2s; }
+.fox-admin-bar-links a:hover { opacity: 1; color: var(--champagne); }
+@media (max-width: 700px) {
+    .fox-admin-bar { left: .5rem; right: .5rem; bottom: .5rem; justify-content: space-between; }
+}

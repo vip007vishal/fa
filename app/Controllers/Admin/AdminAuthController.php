@@ -33,6 +33,7 @@ class AdminAuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Invalid administrator credentials.');
         }
 
+        session()->remove(['customer_logged_in', 'customer_user_id', 'customer_name']);
         session()->regenerate();
         session()->set([
             'admin_logged_in' => true,
@@ -57,7 +58,17 @@ class AdminAuthController extends BaseController
 
     public function logout()
     {
-        session()->remove(['admin_logged_in', 'admin_user_id', 'admin_name', 'admin_email']);
+        session()->remove([
+            'admin_logged_in',
+            'admin_user_id',
+            'admin_name',
+            'admin_email',
+            'customer_logged_in',
+            'customer_user_id',
+            'customer_name',
+        ]);
+        session()->regenerate(true);
+        session()->set('fox_guest_key', bin2hex(random_bytes(16)));
         return redirect()->to('/admin/login')->with('success', 'Signed out of administration.');
     }
 }

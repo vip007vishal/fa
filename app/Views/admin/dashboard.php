@@ -24,6 +24,23 @@
     </div>
 </div>
 
+<div class="adm-card" style="margin-bottom:1.5rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+        <div>
+            <div class="adm-kpi-label">Quick Actions</div>
+            <div style="font-size:0.84rem;color:var(--adm-muted);margin-top:0.2rem;">Direct shortcuts to catalogue, inventory, offers and storefront CMS</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+            <a href="/admin/products/create" class="adm-btn adm-btn-primary adm-btn-sm">+ Add Product</a>
+            <a href="/admin/products" class="adm-btn adm-btn-sm">Manage Products</a>
+            <a href="/admin/inventory" class="adm-btn adm-btn-sm">Inventory &amp; Restock</a>
+            <a href="/admin/coupons" class="adm-btn adm-btn-sm">Offers &amp; Coupons</a>
+            <a href="/admin/cms" class="adm-btn adm-btn-sm">Homepage CMS</a>
+            <a href="/" target="_blank" class="adm-btn adm-btn-gold adm-btn-sm">Open Storefront ↗</a>
+        </div>
+    </div>
+</div>
+
 <div class="adm-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
         <h2 style="margin:0;font-size:1.1rem;">Recent Submitted Orders</h2>

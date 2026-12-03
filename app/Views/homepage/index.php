@@ -9,44 +9,59 @@ $shopLook  = $sections['shop_the_look'] ?? [];
 $story     = $sections['brand_story'] ?? [];
 $card      = static fn (array $product) => view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds], ['saveData' => false]);
 
-// Headline: two lines, the second set in italic. Each word enters on its own.
-$words     = preg_split('/\s+/', trim($hero['title'] ?? 'Wear your own story'));
+// Headline: two or three balanced lines, with the second line set in italic.
+$words     = preg_split('/\s+/', trim($hero['title'] ?? 'Wear your own story.'));
 $lines     = array_chunk($words, max(1, (int) ceil(count($words) / 2)));
 $heroImage = $hero['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg';
 $heroSmall = ($hero['image_mobile'] ?? '') ?: $heroImage;
-$delay     = 0;
+$secondaryUrl  = (! empty($hero['cta_secondary_url']) && $hero['cta_secondary_url'] !== '#fox-style-studio') ? $hero['cta_secondary_url'] : '/style-studio';
+$secondaryText = (! empty($hero['cta_secondary_text']) && $hero['cta_secondary_text'] !== 'Discover your style') ? $hero['cta_secondary_text'] : 'Discover the Style Studio';
 ?>
 
-<!-- HERO: campaign cover -->
-<section class="hero" aria-labelledby="hero-title">
-    <div class="hero-media">
-        <picture data-parallax="0.18">
-            <source media="(max-width: 700px), (max-width: 1100px) and (orientation: portrait)" srcset="<?= esc($heroSmall, 'attr') ?>">
-            <img src="<?= esc($heroImage) ?>" alt="FOX APPARELS campaign: <?= esc($hero['eyebrow'] ?? 'the new collection') ?>" fetchpriority="high">
-        </picture>
-    </div>
+<!-- HERO: THE EDITORIAL FRAME -->
+<section class="hero hero-editorial" aria-labelledby="hero-title">
+    <div class="hero-panel">
+        <div class="hero-panel-inner">
+            <p class="hero-meta">
+                <span><?= esc($hero['eyebrow'] ?? 'FOX APPARELS / THE COLLECTION') ?></span>
+                <span>AW <?= date('y') ?></span>
+            </p>
 
-    <div class="hero-content">
-        <p class="hero-meta"><span><?= esc($hero['eyebrow'] ?? 'The new collection') ?></span><span>Autumn / Winter <?= date('y') ?></span></p>
+            <h1 id="hero-title" class="hero-title">
+                <?php foreach ($lines as $i => $line): ?>
+                    <span class="hero-line-mask<?= $i > 0 ? ' is-italic' : '' ?>" style="--line-i: <?= $i ?>">
+                        <span class="hero-line-inner"><?= esc(implode(' ', $line)) ?></span>
+                    </span>
+                <?php endforeach; ?>
+            </h1>
 
-        <h1 id="hero-title" class="hero-title" aria-label="<?= esc(implode(' ', $words), 'attr') ?>">
-            <?php foreach ($lines as $i => $line): ?>
-                <span class="hero-line<?= $i > 0 ? ' is-italic' : '' ?>" aria-hidden="true">
-                    <?php foreach ($line as $word): ?><span class="hero-word" style="--d: <?= $delay++ ?>"><span><?= esc($word) ?></span></span> <?php endforeach; ?>
-                </span>
-            <?php endforeach; ?>
-        </h1>
+            <span class="hero-rule" aria-hidden="true"></span>
 
-        <div class="hero-foot">
-            <p><?= esc($hero['body_text'] ?? 'Quiet tailoring, soft knitwear and pieces that move between your days.') ?></p>
-            <div class="hero-actions">
-                <a class="hero-cta" href="<?= esc($hero['cta_primary_url'] ?? '/shop') ?>"><?= esc($hero['cta_primary_text'] ?? 'Explore the collection') ?> <i aria-hidden="true">&rarr;</i></a>
-                <a class="hero-text-cta" href="<?= esc($hero['cta_secondary_url'] ?? '#fox-style-studio') ?>"><?= esc($hero['cta_secondary_text'] ?? 'Discover your style') ?></a>
+            <div class="hero-foot">
+                <p><?= esc($hero['body_text'] ?? 'Quiet tailoring, soft knitwear and pieces that move between your days.') ?></p>
+                <div class="hero-actions">
+                    <a class="hero-cta" href="<?= esc($hero['cta_primary_url'] ?? '/shop') ?>">
+                        <span><?= esc($hero['cta_primary_text'] ?? 'Explore the collection') ?></span>
+                        <i aria-hidden="true">&rarr;</i>
+                    </a>
+                    <a class="hero-text-cta" href="<?= esc($secondaryUrl) ?>"><?= esc($secondaryText) ?></a>
+                </div>
             </div>
+        </div>
+
+        <div class="hero-panel-foot">
+            <span class="hero-edition">01 &middot; Seasonal Lookbook</span>
+            <a href="#collection" class="hero-scroll"><span>Scroll</span><i aria-hidden="true"></i></a>
         </div>
     </div>
 
-    <a href="#collection" class="hero-scroll"><span>Scroll</span><i aria-hidden="true"></i></a>
+    <div class="hero-media">
+        <picture data-parallax="0.1">
+            <source media="(max-width: 900px)" srcset="<?= esc($heroSmall, 'attr') ?>">
+            <img src="<?= esc($heroImage, 'attr') ?>" alt="FOX APPARELS campaign: <?= esc($hero['eyebrow'] ?? 'the new collection', 'attr') ?>" fetchpriority="high">
+        </picture>
+        <span class="hero-media-tag" aria-hidden="true">FOX APPARELS &middot; ATELIER</span>
+    </div>
 </section>
 
 <!-- MARQUEE -->

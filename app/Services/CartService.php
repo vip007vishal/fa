@@ -17,7 +17,8 @@ class CartService
     }
 
     /**
-     * Resolve or create the active cart for the current user or session.
+     * Resolve or create the active cart strictly by ownership.
+     * Authenticated customers resolve by user_id only; guests resolve by session_id + user_id IS NULL.
      */
     public function getOrCreateCart(?int $userId, string $sessionId): array
     {
@@ -26,29 +27,201 @@ class CartService
             if ($cart) {
                 return $cart;
             }
+
+            $now = date('Y-m-d H:i:s');
+            $this->db->table('carts')->insert([
+                'user_id'    => $userId,
+                'session_id' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            return $this->db->table('carts')->where('id', $this->db->insertID())->get()->getRowArray();
         }
 
-        $cart = $this->db->table('carts')->where('session_id', $sessionId)->get()->getRowArray();
+        $cart = $this->db->table('carts')
+            ->where('session_id', $sessionId)
+            ->where('user_id IS NULL', null, false)
+            ->get()
+            ->getRowArray();
         if ($cart) {
-            if ($userId && ! $cart['user_id']) {
-                $this->db->table('carts')->where('id', $cart['id'])->update([
-                    'user_id'    => $userId,
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-                $cart['user_id'] = $userId;
-            }
             return $cart;
         }
 
         $now = date('Y-m-d H:i:s');
         $this->db->table('carts')->insert([
-            'user_id'    => $userId,
+            'user_id'    => null,
             'session_id' => $sessionId,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
         return $this->db->table('carts')->where('id', $this->db->insertID())->get()->getRowArray();
+    }
+
+    /**
+     * Transactionally merge an anonymous guest cart into a customer's persistent cart.
+     */
+    public function mergeGuestIntoCustomer(string $guestSessionId, int $userId): array
+    {
+        if ($guestSessionId === '' || $userId <= 0) {
+            return ['merged' => 0, 'skipped' => 0, 'notices' => []];
+        }
+
+        $this->db->transStart();
+
+        $guestCart = $this->db->table('carts')
+            ->where('session_id', $guestSessionId)
+            ->where('user_id IS NULL', null, false)
+            ->get()
+            ->getRowArray();
+
+        if (! $guestCart) {
+            $this->db->transComplete();
+            return ['merged' => 0, 'skipped' => 0, 'notices' => []];
+        }
+
+        $customerCart = $this->db->table('carts')->where('user_id', $userId)->get()->getRowArray();
+        $now          = date('Y-m-d H:i:s');
+        $merged       = 0;
+        $skipped      = 0;
+        $notices      = [];
+
+        if (! $customerCart) {
+            // Claim the guest cart and detach the guest session_id, then validate its items against live stock.
+            $this->db->table('carts')->where('id', (int) $guestCart['id'])->update([
+                'user_id'    => $userId,
+                'session_id' => null,
+                'updated_at' => $now,
+            ]);
+            $customerCartId = (int) $guestCart['id'];
+            $items          = $this->db->table('cart_items')->where('cart_id', $customerCartId)->get()->getResultArray();
+
+            foreach ($items as $item) {
+                $variant = $this->db->table('product_variants pv')
+                    ->select('pv.stock_on_hand, pv.reserved_stock, pv.is_active, p.is_published, p.name')
+                    ->join('products p', 'p.id = pv.product_id')
+                    ->where('pv.id', (int) $item['variant_id'])
+                    ->get()
+                    ->getRowArray();
+
+                $available = $variant ? max(0, (int) $variant['stock_on_hand'] - (int) $variant['reserved_stock']) : 0;
+                if (! $variant || ! (int) $variant['is_published'] || ! (int) $variant['is_active'] || $available <= 0) {
+                    $this->db->table('cart_items')->where('id', (int) $item['id'])->delete();
+                    $skipped++;
+                    $notices[] = ($variant['name'] ?? 'An item') . ' is no longer available and was removed.';
+                    continue;
+                }
+
+                $qty = (int) $item['quantity'];
+                if ($qty > $available) {
+                    $this->db->table('cart_items')->where('id', (int) $item['id'])->update([
+                        'quantity'   => $available,
+                        'updated_at' => $now,
+                    ]);
+                    $notices[] = sprintf('%s quantity was adjusted to %d due to available stock.', $variant['name'], $available);
+                }
+                $merged++;
+            }
+
+            $this->db->transComplete();
+            return ['merged' => $merged, 'skipped' => $skipped, 'notices' => $notices];
+        }
+
+        $guestItems = $this->db->table('cart_items')
+            ->where('cart_id', (int) $guestCart['id'])
+            ->get()
+            ->getResultArray();
+
+        foreach ($guestItems as $gItem) {
+            $variantId = (int) $gItem['variant_id'];
+            $variant   = $this->db->query(
+                'SELECT pv.id, pv.stock_on_hand, pv.reserved_stock, pv.is_active, p.is_published, p.name
+                 FROM product_variants pv
+                 JOIN products p ON p.id = pv.product_id
+                 WHERE pv.id = ? FOR UPDATE',
+                [$variantId]
+            )->getRowArray();
+
+            if (! $variant || ! (int) $variant['is_published'] || ! (int) $variant['is_active']) {
+                $skipped++;
+                $notices[] = ($variant['name'] ?? 'An item') . ' is no longer available.';
+                continue;
+            }
+
+            $available = max(0, (int) $variant['stock_on_hand'] - (int) $variant['reserved_stock']);
+            $existing  = $this->db->table('cart_items')
+                ->where('cart_id', (int) $customerCart['id'])
+                ->where('variant_id', $variantId)
+                ->get()
+                ->getRowArray();
+
+            $existingQty = $existing ? (int) $existing['quantity'] : 0;
+            $desiredQty  = $existingQty + (int) $gItem['quantity'];
+            $targetQty   = min($available, $desiredQty);
+
+            if ($targetQty <= $existingQty) {
+                $skipped++;
+                $notices[] = sprintf('%s could not be merged (only %d available in stock).', $variant['name'], $available);
+                continue;
+            }
+
+            if ($targetQty < $desiredQty) {
+                $notices[] = sprintf('%s quantity was adjusted to %d due to available stock.', $variant['name'], $targetQty);
+            }
+
+            if ($existing) {
+                $this->db->table('cart_items')->where('id', (int) $existing['id'])->update([
+                    'quantity'          => $targetQty,
+                    'added_from_studio' => ((int) $existing['added_from_studio'] || (int) $gItem['added_from_studio']) ? 1 : 0,
+                    'updated_at'        => $now,
+                ]);
+            } else {
+                $this->db->table('cart_items')->insert([
+                    'cart_id'           => (int) $customerCart['id'],
+                    'product_id'        => (int) $gItem['product_id'],
+                    'variant_id'        => $variantId,
+                    'quantity'          => $targetQty,
+                    'added_from_studio' => (int) $gItem['added_from_studio'],
+                    'created_at'        => $now,
+                    'updated_at'        => $now,
+                ]);
+            }
+            $merged++;
+        }
+
+        // Preserve existing customer coupon if set; otherwise adopt valid guest coupon
+        if (empty($customerCart['coupon_id']) && ! empty($guestCart['coupon_id'])) {
+            $this->db->table('carts')->where('id', (int) $customerCart['id'])->update([
+                'coupon_id'  => (int) $guestCart['coupon_id'],
+                'updated_at' => $now,
+            ]);
+        }
+
+        // Retire the guest cart so it can never be claimed again
+        $this->db->table('carts')->where('id', (int) $guestCart['id'])->delete();
+        $this->db->transComplete();
+
+        return ['merged' => $merged, 'skipped' => $skipped, 'notices' => $notices];
+    }
+
+    /**
+     * Detach any user-owned cart from a guest session identifier on logout.
+     */
+    public function detachUserCartSession(?int $userId, ?string $sessionId): void
+    {
+        if ($userId) {
+            $this->db->table('carts')
+                ->where('user_id', $userId)
+                ->update(['session_id' => null]);
+        }
+
+        if ($sessionId) {
+            $this->db->table('carts')
+                ->where('session_id', $sessionId)
+                ->where('user_id IS NOT NULL', null, false)
+                ->update(['session_id' => null]);
+        }
     }
 
     /**
