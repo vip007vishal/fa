@@ -6,7 +6,8 @@ $size   = (string) ($filters['size'] ?? '');
 $sort   = (string) ($filters['sort'] ?? 'featured');
 $cat    = (string) ($filters['cat'] ?? '');
 $sorts  = ['featured' => 'Featured', 'newest' => 'Newest', 'price_asc' => 'Price: low to high', 'price_desc' => 'Price: high to low', 'best_sellers' => 'Best sellers'];
-$tag    = $hasStudio ? 'h2' : 'h1';
+$isNew  = $mode === 'new-arrivals';
+$tag    = $hasStudio || $isNew ? 'h2' : 'h1';
 $activeCat = $category['slug'] ?? $cat;
 ?>
 <?= $this->extend('layouts/storefront') ?>
@@ -15,6 +16,21 @@ $activeCat = $category['slug'] ?? $cat;
 <?php if ($hasStudio): ?>
     <h1 class="fox-sr"><?= esc($heading) ?></h1>
     <?= view('style-studio/widget', ['studioData' => $studioData, 'isLoggedIn' => ! empty($customerUser), 'context' => 'shop'], ['saveData' => false]) ?>
+<?php endif; ?>
+
+<?php if ($isNew): ?>
+    <section class="arrivals" id="arrivals-hero" aria-labelledby="arrivals-title">
+        <div class="arrivals-copy">
+            <p class="fox-label">The new edit &middot; Just arrived</p>
+            <h1 id="arrivals-title" class="arrivals-title">A fresh <em>point of view.</em></h1>
+            <p class="arrivals-line">The latest pieces to join the wardrobe, ready to wear with what you already love.</p>
+            <a class="fox-btn" href="#catalogue">Explore the latest</a>
+            <p class="arrivals-meta"><?= (int) $totalCount ?> new <?= (int) $totalCount === 1 ? 'piece' : 'pieces' ?><span>FOX APPARELS</span></p>
+        </div>
+        <figure class="arrivals-photo">
+            <img src="/assets/images/homepage/shop-the-look.jpg" alt="A FOX APPARELS knit polo and tailored trousers worn in a sunlit courtyard" fetchpriority="high">
+        </figure>
+    </section>
 <?php endif; ?>
 
 <section class="page catalogue" id="catalogue" data-mode="<?= esc($mode, 'attr') ?>" data-category="<?= esc($activeCat, 'attr') ?>">
@@ -36,14 +52,14 @@ $activeCat = $category['slug'] ?? $cat;
 
             <input type="search" id="catalogue-search" name="q" placeholder="Search pieces" aria-label="Search pieces" value="<?= esc($q) ?>">
 
-            <select name="size" aria-label="Size">
+            <select name="size" aria-label="Size" data-fox-select>
                 <option value="">All sizes</option>
                 <?php foreach ($sizes as $sz): ?>
                     <option value="<?= esc($sz['code']) ?>" <?= $size === $sz['code'] ? 'selected' : '' ?>><?= esc($sz['name']) ?></option>
                 <?php endforeach; ?>
             </select>
 
-            <select name="colour" aria-label="Colour">
+            <select name="colour" aria-label="Colour" data-fox-select>
                 <option value="">All colours</option>
                 <?php foreach ($colours as $cl): ?>
                     <option value="<?= esc($cl['slug']) ?>" <?= $colour === $cl['slug'] ? 'selected' : '' ?>><?= esc($cl['name']) ?></option>
@@ -54,7 +70,7 @@ $activeCat = $category['slug'] ?? $cat;
                 <input type="checkbox" name="in_stock" value="1" <?= ! empty($filters['in_stock']) ? 'checked' : '' ?>> In stock only
             </label>
 
-            <select name="sort" aria-label="Sort by" class="filters-sort">
+            <select name="sort" aria-label="Sort by" class="filters-sort" data-fox-select>
                 <?php foreach ($sorts as $value => $label): ?>
                     <option value="<?= $value ?>" <?= $sort === $value ? 'selected' : '' ?>><?= $label ?></option>
                 <?php endforeach; ?>

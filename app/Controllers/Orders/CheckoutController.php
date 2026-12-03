@@ -18,11 +18,7 @@ class CheckoutController extends BaseStoreController
         }
 
         if ($this->getCustomerId()) {
-            $data['defaultAddress'] = $this->db->table('user_addresses')
-                ->where('user_id', $this->getCustomerId())
-                ->orderBy('is_default', 'DESC')
-                ->get()
-                ->getRowArray();
+            $data['defaultAddress'] = (new \App\Services\AddressService($this->db))->all($this->getCustomerId())[0] ?? null;
         }
 
         return view('orders/checkout', $data);

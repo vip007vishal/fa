@@ -215,11 +215,22 @@ class InventoryService
         }
     }
 
+    /** Movement types an administrator may record by hand. */
+    public const MANUAL_TYPES = ['addition', 'reduction', 'correction', 'return_restock'];
+
     /**
      * Admin manual stock adjustment with movement history.
      */
     public function adjustStock(int $variantId, string $movementType, int $quantity, string $reason, ?int $adminUserId = null): array
     {
+        if (! in_array($movementType, self::MANUAL_TYPES, true)) {
+            return ['success' => false, 'message' => 'Unknown stock movement type.'];
+        }
+        if ($quantity < 0 || $quantity > 100000 || ($quantity === 0 && $movementType !== 'correction')) {
+            return ['success' => false, 'message' => 'Enter a quantity from 1 to 100000 (0 is only valid when setting an exact figure).'];
+        }
+        $reason = mb_substr($reason, 0, 255);
+
         $this->db->transStart();
 
         $variant = $this->db->query('SELECT * FROM product_variants WHERE id = ? FOR UPDATE', [$variantId])->getRowArray();
@@ -229,9 +240,9 @@ class InventoryService
         }
 
         $prev = (int) $variant['stock_on_hand'];
-        if ($movementType === 'addition') {
-            $new = $prev + abs($quantity);
-            $delta = abs($quantity);
+        if ($movementType === 'addition' || $movementType === 'return_restock') {
+            $new = $prev + $quantity;
+            $delta = $quantity;
         } elseif ($movementType === 'reduction') {
             $delta = -abs($quantity);
             $new = max((int) $variant['reserved_stock'], $prev + $delta);
@@ -265,11 +276,107 @@ class InventoryService
             return ['success' => false, 'message' => 'Failed to update stock.'];
         }
 
+        $clamped = $movementType !== 'addition' && $movementType !== 'return_restock'
+            && ($movementType === 'correction' ? $quantity : $prev - $quantity) < (int) $variant['reserved_stock'];
+
         return [
             'success'       => true,
+            'message'       => $clamped
+                ? 'Stock set to ' . $new . ': ' . (int) $variant['reserved_stock'] . ' units are reserved for orders and cannot be removed.'
+                : 'Stock updated to ' . $new . ' on hand.',
             'previous'      => $prev,
             'stock_on_hand' => $new,
             'available'     => max(0, $new - (int) $variant['reserved_stock']),
         ];
+    }
+
+    /**
+     * Bring every active variant of a product to zero available stock. Units reserved
+     * for existing orders stay on hand.
+     */
+    public function markProductOutOfStock(int $productId, ?int $adminUserId = null): array
+    {
+        $this->db->transBegin();
+        $variants = $this->db->query('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 FOR UPDATE', [$productId])->getResultArray();
+        if (! $variants) {
+            $this->db->transRollback();
+            return ['success' => false, 'message' => 'This product has no active variants.'];
+        }
+
+        $changed = 0;
+        $reserved = 0;
+        foreach ($variants as $variant) {
+            $prev = (int) $variant['stock_on_hand'];
+            $new = (int) $variant['reserved_stock'];
+            $reserved += $new;
+            if ($prev <= $new) {
+                continue;
+            }
+            $this->db->table('product_variants')->where('id', $variant['id'])->update(['stock_on_hand' => $new, 'updated_at' => date('Y-m-d H:i:s')]);
+            $this->db->table('inventory_movements')->insert([
+                'variant_id'      => $variant['id'],
+                'movement_type'   => 'correction',
+                'quantity_change' => $new - $prev,
+                'previous_stock'  => $prev,
+                'new_stock'       => $new,
+                'reason'          => 'Marked out of stock',
+                'reference_type'  => 'admin_adjustment',
+                'admin_user_id'   => $adminUserId,
+                'created_at'      => date('Y-m-d H:i:s'),
+            ]);
+            $changed++;
+        }
+
+        if ($this->db->transStatus() === false) {
+            $this->db->transRollback();
+            return ['success' => false, 'message' => 'Stock could not be updated.'];
+        }
+        $this->db->transCommit();
+
+        return [
+            'success' => true,
+            'message' => ($changed ? "Marked out of stock ({$changed} variants updated)." : 'Already out of stock.')
+                . ($reserved ? " {$reserved} reserved units are kept for existing orders." : ''),
+        ];
+    }
+
+    /**
+     * Add stock to several variants of one product at once, all or nothing.
+     *
+     * @param array<int, int> $quantities variant id => units to add
+     */
+    public function restock(int $productId, array $quantities, string $movementType, string $reason, ?int $adminUserId = null): array
+    {
+        $quantities = array_filter($quantities, static fn ($q) => $q !== 0);
+        if (! $quantities) {
+            return ['success' => false, 'message' => 'Enter a quantity for at least one variant.'];
+        }
+        if (! in_array($movementType, ['addition', 'return_restock'], true)) {
+            return ['success' => false, 'message' => 'Unknown stock movement type.'];
+        }
+
+        $owned = array_map('intval', array_column($this->db->table('product_variants')->select('id')->where('product_id', $productId)->get()->getResultArray(), 'id'));
+
+        // every row is checked before the first one is written
+        foreach ($quantities as $variantId => $quantity) {
+            if (! in_array((int) $variantId, $owned, true)) {
+                return ['success' => false, 'message' => 'A variant does not belong to this product.'];
+            }
+            if ($quantity < 0 || $quantity > 100000) {
+                return ['success' => false, 'message' => 'Quantities must be between 0 and 100000.'];
+            }
+        }
+
+        $this->db->transBegin();
+        foreach ($quantities as $variantId => $quantity) {
+            $result = $this->adjustStock((int) $variantId, $movementType, (int) $quantity, $reason ?: 'Restock', $adminUserId);
+            if (! $result['success']) {
+                $this->db->transRollback();
+                return $result;
+            }
+        }
+        $this->db->transCommit();
+
+        return ['success' => true, 'message' => array_sum($quantities) . ' units added across ' . count($quantities) . ' variants.'];
     }
 }

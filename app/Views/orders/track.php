@@ -3,7 +3,7 @@
 
 <section class="page">
     <div class="container page-narrow">
-        <header class="page-head"><h1 class="display">Track your order</h1></header>
+        <header class="page-head"><h1 class="display">Track your order</h1><p>Enter your order reference with the email address or phone number on the order.</p></header>
 
         <form method="post" action="/track-order" class="form-grid track-form">
             <?= csrf_field() ?>

@@ -11,7 +11,7 @@ foreach ($p['variants'] as $v) {
 }
 $activeColour = (int) ($firstVariant['colour_id'] ?? ($colourList[0]['id'] ?? 0));
 $activeName = array_column($colourList, 'name', 'id')[$activeColour] ?? '';
-$specs = ['Fabric' => $p['fabric'] ?? '', 'Fit' => $p['fit'] ?? '', 'Occasion' => $p['occasion'] ?? '', 'Care' => $p['care_instructions'] ?? '', 'Style code' => $p['sku']];
+$specs = ['Material' => $p['material'] ?? '', 'Fabric' => $p['fabric'] ?? '', 'Fit' => $p['fit'] ?? '', 'Occasion' => $p['occasion'] ?? '', 'Care' => $p['care_instructions'] ?? '', 'Style code' => $p['sku']];
 ?>
 
 <div class="page page-pdp">
@@ -69,7 +69,7 @@ $specs = ['Fabric' => $p['fabric'] ?? '', 'Fit' => $p['fit'] ?? '', 'Occasion' =
                 </div>
 
                 <?php if ($p['studio_slot'] !== 'none'): ?>
-                    <a class="fox-link" href="/shop?lock_product=<?= (int) $p['id'] ?>#fox-style-studio">Style this in the Studio</a>
+                    <a class="fox-link" href="/style-studio?lock_product=<?= (int) $p['id'] ?>">Style this in the Studio</a>
                 <?php endif; ?>
 
                 <div class="pdp-details">
@@ -83,7 +83,7 @@ $specs = ['Fabric' => $p['fabric'] ?? '', 'Fit' => $p['fit'] ?? '', 'Occasion' =
                     </details>
                     <details>
                         <summary>Delivery and returns</summary>
-                        <p>Orders are confirmed by our team before dispatch. No payment is collected on this website. See our <a href="/shipping-policy">shipping</a> and <a href="/return-policy">return</a> policies.</p>
+                        <p>Orders are confirmed by our team before dispatch. No payment is collected on this website. See our <a href="/shipping-policy">shipping</a> and <a href="/return-policy">return</a> policies, and <a href="/materials-care">materials and care</a>.</p>
                     </details>
                 </div>
             </div>

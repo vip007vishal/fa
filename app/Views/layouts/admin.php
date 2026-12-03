@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= esc($pageTitle ?? 'FOX APPARELS Admin') ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/fox-admin.css">
+    <link rel="stylesheet" href="/assets/css/fox-admin.css?v=6">
 </head>
 <body class="fox-admin-body">
 
@@ -65,5 +65,6 @@
     </main>
 </div>
 
+<script src="/assets/js/fox-admin.js?v=3"></script>
 </body>
 </html>

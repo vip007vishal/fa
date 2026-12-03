@@ -180,8 +180,10 @@
         // Header shadow once the page moves.
         var header = document.getElementById('fox-header');
         function onScroll() { header.classList.toggle('is-scrolled', window.scrollY > 24); }
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
+        if (header) {                       // the standalone Studio has no header
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+        }
 
         // Mega menu: hover and keyboard focus.
         var megaTimer = null;
@@ -253,7 +255,7 @@
         // Quick view
         $(document).on('click', '[data-quickview]', function () { openQuickView($(this).closest('.fox-card')); });
         var quick = document.getElementById('fox-quickview');
-        quick.addEventListener('click', function (e) {
+        if (quick) quick.addEventListener('click', function (e) {
             if (e.target === quick || e.target.closest('[data-quick-close]')) quick.close();
         });
         $(quick).on('click', '.fox-sizes button', function () {

@@ -3,6 +3,7 @@
 namespace App\Controllers\Account;
 
 use App\Controllers\Store\BaseStoreController;
+use App\Services\AddressService;
 
 class AccountController extends BaseStoreController
 {
@@ -107,20 +108,79 @@ class AccountController extends BaseStoreController
         return redirect()->to('/')->with('success', 'You have been signed out.');
     }
 
+    private function accountView(string $view, string $section, string $title, array $data = []): string
+    {
+        return view('account/' . $view, $this->storeViewData($data + [
+            'pageTitle'      => $title . ' — FOX APPARELS',
+            'accountSection' => $section,
+        ]));
+    }
+
+    private function user(): array
+    {
+        return $this->db->table('users')->select('id, name, email, phone, status, email_verified_at, created_at')
+            ->where('id', $this->getCustomerId())->get()->getRowArray();
+    }
+
+    private function orderList(?int $limit = null): array
+    {
+        return $this->db->table('orders o')
+            ->select('o.*')
+            ->select('(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count', false)
+            ->where('o.user_id', $this->getCustomerId())
+            ->orderBy('o.created_at', 'DESC')->orderBy('o.id', 'DESC')
+            ->get($limit)->getResultArray();
+    }
+
+    private function lookList(?int $limit = null): array
+    {
+        $looks = $this->db->table('saved_looks')->where('user_id', $this->getCustomerId())
+            ->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->get($limit)->getResultArray();
+
+        return array_map(fn (array $look): array => $look + ['pieces' => $this->lookPieces($look)], $looks);
+    }
+
     public function dashboard(): string
     {
-        $userId = $this->getCustomerId();
-        $orders = $this->db->table('orders')->where('user_id', $userId)->orderBy('created_at', 'DESC')->limit(5)->get()->getResultArray();
-        $looks  = $this->db->table('saved_looks')->where('user_id', $userId)->orderBy('created_at', 'DESC')->limit(6)->get()->getResultArray();
-        $addresses = $this->db->table('user_addresses')->where('user_id', $userId)->get()->getResultArray();
-        $looks = array_map(fn (array $look): array => $look + ['pieces' => $this->lookPieces($look)], $looks);
+        $addresses = (new AddressService($this->db))->all((int) $this->getCustomerId());
+        $user = $this->user();
 
-        return view('account/dashboard', $this->storeViewData([
-            'pageTitle' => 'My Account — FOX APPARELS',
-            'orders'    => $orders,
-            'looks'     => $looks,
-            'addresses' => $addresses,
-        ]));
+        return $this->accountView('dashboard', 'overview', 'My Account', [
+            'user'           => $user,
+            'orders'         => $this->orderList(3),
+            'orderCount'     => $this->db->table('orders')->where('user_id', $this->getCustomerId())->countAllResults(),
+            'looks'          => $this->lookList(3),
+            'lookCount'      => $this->db->table('saved_looks')->where('user_id', $this->getCustomerId())->countAllResults(),
+            'defaultAddress' => $addresses[0] ?? null,
+            'addressCount'   => count($addresses),
+            'completion'     => [
+                ['Your name', trim((string) $user['name']) !== '', '/account/profile'],
+                ['A phone number', trim((string) $user['phone']) !== '', '/account/profile'],
+                ['A delivery address', $addresses !== [], '/account/addresses'],
+            ],
+        ]);
+    }
+
+    public function profile(): string
+    {
+        return $this->accountView('profile', 'profile', 'My Profile', ['user' => $this->user()]);
+    }
+
+    public function addresses(): string
+    {
+        $service = new AddressService($this->db);
+        $userId = (int) $this->getCustomerId();
+        $editId = (int) $this->request->getGet('edit');
+
+        return $this->accountView('addresses', 'addresses', 'My Addresses', [
+            'addresses' => $service->all($userId),
+            'editing'   => $editId ? $service->find($userId, $editId) : null,
+        ]);
+    }
+
+    public function looks(): string
+    {
+        return $this->accountView('looks', 'looks', 'Saved Looks', ['looks' => $this->lookList()]);
     }
 
     /** Product name, image and saved size for each slot of a saved look. */
@@ -150,11 +210,7 @@ class AccountController extends BaseStoreController
 
     public function orders(): string
     {
-        $orders = $this->db->table('orders')->where('user_id', $this->getCustomerId())->orderBy('created_at', 'DESC')->get()->getResultArray();
-        return view('account/orders', $this->storeViewData([
-            'pageTitle' => 'My Orders — FOX APPARELS',
-            'orders'    => $orders,
-        ]));
+        return $this->accountView('orders', 'orders', 'My Orders', ['orders' => $this->orderList()]);
     }
 
     public function orderDetail(string $orderReference): string
@@ -172,48 +228,92 @@ class AccountController extends BaseStoreController
         $items   = $this->db->table('order_items')->where('order_id', $order['id'])->get()->getResultArray();
         $history = $this->db->table('order_status_history')->where('order_id', $order['id'])->orderBy('created_at', 'ASC')->get()->getResultArray();
 
-        return view('account/order_detail', $this->storeViewData([
-            'pageTitle' => 'Order ' . $order['order_reference'] . ' — FOX APPARELS',
-            'order'     => $order,
-            'items'     => $items,
-            'history'   => $history,
-        ]));
+        return $this->accountView('order_detail', 'orders', 'Order ' . $order['order_reference'], [
+            'order'   => $order,
+            'items'   => $items,
+            'history' => $history,
+        ]);
     }
 
     public function profilePost()
     {
-        $userId = $this->getCustomerId();
-        $name   = trim((string) $this->request->getPost('name'));
-        $phone  = trim((string) $this->request->getPost('phone'));
-        if ($name !== '') {
-            $this->db->table('users')->where('id', $userId)->update([
-                'name'       => $name,
-                'phone'      => $phone,
-                'updated_at' => date('Y-m-d H:i:s'),
-            ]);
-            session()->set('customer_name', $name);
+        $rules = [
+            'name'  => ['label' => 'Full name', 'rules' => 'required|min_length[2]|max_length[120]'],
+            'phone' => ['label' => 'Phone', 'rules' => 'required|regex_match[/^\+?[0-9 ()\-]{8,20}$/]'],
+        ];
+        $input = [
+            'name'  => trim((string) $this->request->getPost('name')),
+            'phone' => trim((string) $this->request->getPost('phone')),
+        ];
+        if (! $this->validateData($input, $rules)) {
+            return redirect()->to('/account/profile')->withInput()->with('errors', $this->validator->getErrors());
         }
-        return redirect()->to('/account')->with('success', 'Profile updated.');
+
+        // the email address is deliberately not editable: there is no verification flow yet
+        $this->db->table('users')->where('id', $this->getCustomerId())->update($input + ['updated_at' => date('Y-m-d H:i:s')]);
+        session()->set('customer_name', $input['name']);
+
+        return redirect()->to('/account/profile')->with('success', 'Profile updated.');
     }
 
-    public function addressPost()
+    public function passwordPost()
     {
-        $userId = $this->getCustomerId();
-        $this->db->table('user_addresses')->insert([
-            'user_id'       => $userId,
-            'label'         => trim((string) ($this->request->getPost('label') ?: 'Home')),
-            'full_name'     => trim((string) $this->request->getPost('full_name')),
-            'phone'         => trim((string) $this->request->getPost('phone')),
-            'address_line1' => trim((string) $this->request->getPost('address_line1')),
-            'address_line2' => trim((string) ($this->request->getPost('address_line2') ?: '')),
-            'city'          => trim((string) $this->request->getPost('city')),
-            'state'         => trim((string) $this->request->getPost('state')),
-            'pin_code'      => trim((string) $this->request->getPost('pin_code')),
-            'country'       => 'India',
-            'is_default'    => 1,
-            'created_at'    => date('Y-m-d H:i:s'),
+        $current = (string) $this->request->getPost('current_password');
+        $new     = (string) $this->request->getPost('new_password');
+        $confirm = (string) $this->request->getPost('confirm_password');
+        $user    = $this->db->table('users')->where('id', $this->getCustomerId())->get()->getRowArray();
+
+        $errors = [];
+        if (! password_verify($current, $user['password_hash'])) {
+            $errors[] = 'Your current password is not correct.';
+        }
+        // bcrypt ignores anything past 72 bytes
+        if (mb_strlen($new) < 8 || strlen($new) > 72) {
+            $errors[] = 'The new password must be 8 to 72 characters long.';
+        } elseif ($new === $current) {
+            $errors[] = 'Choose a password that differs from the current one.';
+        }
+        if ($new !== $confirm) {
+            $errors[] = 'The new password and its confirmation do not match.';
+        }
+        if ($errors) {
+            // never flashed back with input: passwords are not kept in the session
+            return redirect()->to('/account/profile#password')->with('passwordErrors', $errors);
+        }
+
+        $this->db->table('users')->where('id', $user['id'])->update([
+            'password_hash' => password_hash($new, PASSWORD_BCRYPT),
             'updated_at'    => date('Y-m-d H:i:s'),
         ]);
-        return redirect()->to('/account')->with('success', 'Address saved.');
+        session()->regenerate();
+
+        return redirect()->to('/account/profile')->with('success', 'Your password has been changed.');
+    }
+
+    public function addressSave(?int $id = null)
+    {
+        $result = (new AddressService($this->db))->save((int) $this->getCustomerId(), $this->request->getPost(), $id);
+        if ($result['success']) {
+            return redirect()->to('/account/addresses')->with('success', 'Address saved.');
+        }
+
+        return redirect()->to('/account/addresses' . ($id ? '?edit=' . $id : '') . '#address-form')
+            ->withInput()->with('errors', $result['errors']);
+    }
+
+    public function addressDefault(int $id)
+    {
+        return $this->addressDone((new AddressService($this->db))->setDefault((int) $this->getCustomerId(), $id), 'Default address updated.');
+    }
+
+    public function addressDelete(int $id)
+    {
+        return $this->addressDone((new AddressService($this->db))->delete((int) $this->getCustomerId(), $id), 'Address deleted.');
+    }
+
+    private function addressDone(bool $ok, string $message)
+    {
+        // a missing row and another customer's row look the same from outside
+        return redirect()->to('/account/addresses')->with($ok ? 'success' : 'error', $ok ? $message : 'That address was not found.');
     }
 }

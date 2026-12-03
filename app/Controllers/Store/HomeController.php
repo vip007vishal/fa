@@ -72,13 +72,7 @@ class HomeController extends BaseStoreController
             }
         }
 
-        $categoryCounts = array_column($this->db->table('products')
-            ->select('category_id, COUNT(*) AS total')
-            ->where('is_published', 1)
-            ->where('deleted_at IS NULL')
-            ->groupBy('category_id')
-            ->get()
-            ->getResultArray(), 'total', 'category_id');
+        $categoryCards = $this->categoryCards();
 
         return view('homepage/index', $this->storeViewData([
             'pageTitle'      => 'FOX APPARELS — Wear your own story',
@@ -93,56 +87,52 @@ class HomeController extends BaseStoreController
             'trending'       => $trending,
             'bestSellers'    => $bestSellers,
             'looks'          => array_slice($looks, 0, 3),
-            'categoryCounts' => $categoryCounts,
+            'categoryCards'  => $categoryCards,
             'studioData'     => $studioData,
         ]));
+    }
+
+    /**
+     * Categories with how many pieces can be bought now and a picture of their own:
+     * the category's image, else one of its products, else the shared editorial photograph.
+     */
+    private function categoryCards(): array
+    {
+        $categories = $this->db->table('categories')->where('is_active', 1)->orderBy('sort_order', 'ASC')->get()->getResultArray();
+
+        $available = array_column($this->db->table('products p')
+            ->select('p.category_id, COUNT(DISTINCT p.id) AS total')
+            ->join('product_variants pv', 'pv.product_id = p.id AND pv.is_active = 1 AND pv.stock_on_hand > pv.reserved_stock')
+            ->where('p.is_published', 1)
+            ->where('p.deleted_at IS NULL')
+            ->groupBy('p.category_id')
+            ->get()->getResultArray(), 'total', 'category_id');
+
+        return array_map(function (array $category) use ($available): array {
+            $image = (string) ($category['image_path'] ?? '');
+            if ($image === '' || ! is_file(FCPATH . ltrim($image, '/'))) {
+                $row = $this->db->table('product_images pi')
+                    ->select('pi.image_path')
+                    ->join('products p', 'p.id = pi.product_id')
+                    ->where('p.category_id', $category['id'])
+                    ->where('p.is_published', 1)
+                    ->where('p.deleted_at IS NULL')
+                    ->orderBy('pi.is_primary', 'DESC')->orderBy('p.id', 'DESC')
+                    ->get(1)->getRowArray();
+                $image = $row['image_path'] ?? '/assets/images/homepage/collection-intro.jpg';
+            }
+
+            return $category + [
+                'image'     => $image,
+                'is_photo'  => str_contains($image, '/homepage/'),
+                'available' => (int) ($available[$category['id']] ?? 0),
+            ];
+        }, $categories);
     }
 
     public function page(string $slug): string
     {
         $pages = [
-            'about' => [
-                'title'   => 'About FOX APPARELS',
-                'eyebrow' => 'THE HOUSE',
-                'lead'    => 'Wear your own story.',
-                'body'    => 'FOX APPARELS designs for the wardrobe you actually live in: clean tailoring, soft knitwear and footwear with a point of view. Every piece is chosen to pair easily with the others, which is why you can put them together yourself in the FOX Style Studio.',
-            ],
-            'contact' => [
-                'title'   => 'Concierge & Contact',
-                'eyebrow' => 'CLIENT SERVICES',
-                'lead'    => 'Personal styling & order assistance.',
-                'body'    => 'Reach our client concierge at ' . fox_setting('contact_email', 'concierge@foxapparels.com') . ' or call ' . fox_setting('contact_phone', '+91 22 4000 8899') . ' Monday through Saturday, 10:00 AM to 7:00 PM IST.',
-            ],
-            'size-guide' => [
-                'title'   => 'Size & Fit Guide',
-                'eyebrow' => 'TAILORING MEASUREMENTS',
-                'lead'    => 'Sizing across tops, bottoms and footwear.',
-                'body'    => 'Tops: XS to XL. Bottoms: waist in inches (26 to 36). Footwear: UK sizing (UK 3 to UK 11). The sizes offered for each piece, and their availability, are shown on its product page.',
-            ],
-            'faq' => [
-                'title'   => 'Frequently Asked Questions',
-                'eyebrow' => 'INFORMATION',
-                'lead'    => 'Answers regarding orders, sizing, and the FOX Style Studio.',
-                'body'    => 'Orders submitted through FOX APPARELS are confirmed by our atelier concierge prior to dispatch. You may track any order using your unique FOX order reference and email address.',
-            ],
-            'shipping-policy' => [
-                'title'   => 'Shipping Policy',
-                'eyebrow' => 'DISPATCH & DELIVERY',
-                'lead'    => 'Complimentary Pan-India shipping on orders above ₹2,999.',
-                'body'    => 'Confirmed orders are carefully packed and dispatched within 24–48 business hours. Standard express delivery takes 3–5 business days across India.',
-            ],
-            'return-policy' => [
-                'title'   => 'Returns & Exchanges',
-                'eyebrow' => 'CLIENT ASSURANCE',
-                'lead'    => '14-day unworn return and size exchange window.',
-                'body'    => 'Garments must be returned unworn, unwashed, and with all original FOX APPARELS tags intact. Exchanges for alternate sizes are prioritised subject to variant availability.',
-            ],
-            'cancellation-policy' => [
-                'title'   => 'Cancellation Policy',
-                'eyebrow' => 'ORDER MODIFICATIONS',
-                'lead'    => 'Flexible cancellation before dispatch.',
-                'body'    => 'Orders in Pending Confirmation or Confirmed status may be cancelled directly from your account or by contacting our concierge prior to shipment.',
-            ],
             'privacy-policy' => [
                 'title'   => 'Privacy Policy',
                 'eyebrow' => 'DATA STEWARDSHIP',
@@ -157,7 +147,7 @@ class HomeController extends BaseStoreController
             ],
         ];
 
-        $page = $pages[$slug] ?? $pages['about'];
+        $page = $pages[$slug] ?? $pages['terms'];
 
         return view('storefront/policy', $this->storeViewData([
             'pageTitle' => $page['title'] . ' — FOX APPARELS',
@@ -173,7 +163,7 @@ class HomeController extends BaseStoreController
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        foreach (['', 'shop', 'collections', 'new-arrivals', 'trending', 'best-sellers', 'offers', 'about', 'contact'] as $u) {
+        foreach (['', 'shop', 'collections', 'new-arrivals', 'trending', 'best-sellers', 'offers', 'style-studio', 'about', 'contact', 'tailoring', 'size-guide', 'materials-care', 'faq', 'shipping-policy', 'return-policy', 'cancellation-policy'] as $u) {
             $xml .= '<url><loc>' . esc(base_url($u)) . '</loc></url>' . "\n";
         }
         foreach ($categories as $c) {

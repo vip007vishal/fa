@@ -17,6 +17,7 @@
     --black: #111210;
     --line: #DCDAD1;
     --error: #9E2B25;
+    --focus: #9C8450;            /* champagne, deepened to read as a ring on ivory */
 
     --serif: 'Cormorant Garamond', 'Times New Roman', serif;
     --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -24,7 +25,7 @@
 
     --gutter: clamp(1.15rem, 3.6vw, 3.5rem);
     --nav-top: 12px;
-    --nav-h: 60px;
+    --nav-h: 54px;
     --header-h: calc(var(--nav-h) + var(--nav-top) * 2);   /* space the floating nav occupies */
 }
 
@@ -39,7 +40,17 @@ button:disabled { cursor: not-allowed; }
 h1, h2, h3, h4 { font-weight: 400; margin: 0 0 .5em; }
 p { margin: 0 0 1em; }
 figure { margin: 0; }
-:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+/* focus: nothing for a mouse or finger, a champagne ring for the keyboard.
+   Outlines follow each element's own corner radius. */
+html { -webkit-tap-highlight-color: transparent; }
+:focus:not(:focus-visible) { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* text fields match :focus-visible on click too, so they get a soft halo instead of a ring */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, textarea:focus, select:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px rgba(195, 174, 125, .32); }
+.fox-brand, .fox-link, .fox-footer a { border-radius: 4px; }
+/* inside clipping boxes the ring is drawn inwards */
+.fox-card-media a:focus-visible, .cat:focus-visible, .featured-star:focus-visible { outline-offset: -4px; }
+.section.is-dark :focus-visible, .hero :focus-visible { outline-color: var(--champagne); }
 ::selection { background: var(--champagne); color: var(--ink); }
 
 .fox-skip { position: absolute; left: -9999px; }
@@ -74,24 +85,24 @@ figure { margin: 0; }
 .fox-sizes button:disabled { color: var(--ash); text-decoration: line-through; opacity: .55; }
 
 /* ---------- floating pill header ---------- */
-.fox-header { position: fixed; top: var(--nav-top); left: 0; right: 0; z-index: 900; width: min(1100px, calc(100% - 48px)); margin-inline: auto; border-radius: 99px; background: rgba(250, 249, 245, .8); border: 1px solid rgba(23, 23, 21, .1); box-shadow: 0 6px 22px rgba(23, 23, 21, .08); transition: background-color .4s var(--ease), box-shadow .4s var(--ease); animation: foxDrop .7s var(--ease) both; }
+.fox-header { position: fixed; top: var(--nav-top); left: 0; right: 0; z-index: 900; width: min(1080px, calc(100% - 48px)); margin-inline: auto; border-radius: 99px; background: rgba(250, 249, 245, .66); border: 1px solid rgba(23, 23, 21, .08); box-shadow: 0 6px 22px rgba(23, 23, 21, .07); transition: background-color .4s var(--ease), box-shadow .4s var(--ease); animation: foxDrop .7s var(--ease) both; }
 /* the blur lives on a pseudo element so the mega menu can blur the page too */
-.fox-header::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); }
-.fox-header.is-scrolled { background: rgba(250, 249, 245, .92); box-shadow: 0 12px 34px rgba(23, 23, 21, .13); }
+.fox-header::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; backdrop-filter: blur(25px) saturate(1.7); -webkit-backdrop-filter: blur(25px) saturate(1.7); }
+.fox-header.is-scrolled { background: rgba(250, 249, 245, .82); box-shadow: 0 12px 30px rgba(23, 23, 21, .12); }
 @keyframes foxDrop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 body:not(.is-home):not(.has-studio-hero) main { padding-top: var(--header-h); }
 .is-home .fox-flash { padding-top: var(--header-h); }
-.fox-header-inner { height: calc(var(--nav-h) - 2px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding-inline: 1.5rem .6rem; }
+.fox-header-inner { height: calc(var(--nav-h) - 2px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding-inline: 1.35rem .55rem; }
 .fox-brand { display: inline-flex; align-items: baseline; gap: .4rem; white-space: nowrap; }
-.fox-brand-mark { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; letter-spacing: .05em; line-height: 1; }
+.fox-brand-mark { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; letter-spacing: .05em; line-height: 1; }
 .fox-brand-sub { font-size: .58rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
 .fox-nav { display: flex; gap: clamp(.2rem, 1vw, .7rem); }
 .fox-nav-link { position: relative; font-size: .8rem; font-weight: 500; padding: .45rem .75rem; border-radius: 99px; transition: background-color .3s; }
 .fox-nav-link::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--gold); transform: scale(0); transition: transform .35s var(--ease); }
 .fox-nav-link:hover { background: rgba(23, 23, 21, .06); }
 .fox-nav-link.is-active::after { transform: scale(1.25); }
-.fox-header-actions { display: flex; justify-content: flex-end; align-items: center; gap: .1rem; }
-.fox-icon-btn { position: relative; width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 50%; transition: background-color .3s, transform .3s var(--ease); }
+.fox-header-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0; }
+.fox-icon-btn { position: relative; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 50%; transition: background-color .3s, transform .3s var(--ease); }
 .fox-icon-btn:hover { background: rgba(23, 23, 21, .07); }
 .fox-icon-btn:active { transform: scale(.92); }
 .fox-badge-count { position: absolute; top: 3px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 99px; background: var(--champagne); font-size: .6rem; font-weight: 700; line-height: 15px; text-align: center; }
@@ -200,6 +211,7 @@ body:not(.is-home):not(.has-studio-hero) main { padding-top: var(--header-h); }
 .fox-newsletter { display: flex; border-bottom: 1px solid var(--ink); }
 .fox-newsletter input { flex: 1; min-width: 0; border: 0; background: transparent; padding: .7rem 0; }
 .fox-newsletter button { font-weight: 700; padding: .7rem 0 .7rem 1rem; }
+.fox-newsletter input:focus, .inline-form input:focus, .filters input[type="search"]:focus { box-shadow: 0 2px 0 var(--focus); }
 .fox-footer-word { font-family: var(--serif); font-weight: 300; font-size: 12.4vw; line-height: .82; white-space: nowrap; text-align: center; color: var(--ink); margin: 3rem 0 1.2rem; letter-spacing: -.02em; }
 .fox-footer-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .8rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: .76rem; }
 .fox-footer-base a { margin-left: 1.1rem; }
@@ -213,10 +225,11 @@ body:not(.is-home):not(.has-studio-hero) main { padding-top: var(--header-h); }
     .fox-brand-sub { display: none; }
 }
 @media (max-width: 900px) {
-    :root { --nav-top: 8px; --nav-h: 54px; }
+    :root { --nav-top: 8px; --nav-h: 48px; }
     .fox-header { width: calc(100% - 20px); }
     .fox-nav, .fox-mega-menu { display: none; }
     .fox-mobile-toggle { display: inline-grid; }
+    .fox-icon-btn { width: 36px; height: 36px; }
     .fox-header-inner { grid-template-columns: auto 1fr auto; padding-inline: .35rem; gap: .25rem; }
     .fox-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem .7rem; }
     .fox-card-info { grid-template-columns: 1fr; }
@@ -235,3 +248,32 @@ body:not(.is-home):not(.has-studio-hero) main { padding-top: var(--header-h); }
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+
+/* ---------- dropdowns (fox-select.js) ---------- */
+/* closed state, also what a plain select looks like before or without the script */
+select { -webkit-appearance: none; appearance: none; min-height: 40px; padding: 0 2.4rem 0 1rem; border: 1px solid var(--line); border-radius: 12px; background-color: var(--ivory-soft); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2344443F' stroke-width='1.4'%3E%3Cpath d='m1 1.500 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; font-size: .84rem; cursor: pointer; text-overflow: ellipsis; }
+select:hover { border-color: var(--gold); }
+option { background: var(--ivory-soft); color: var(--ink); }
+option:checked { background: var(--stone); }
+option:disabled { color: var(--ash); }
+
+.fox-select { position: relative; display: inline-block; }
+.fox-select-native { position: absolute !important; left: 0; bottom: 0; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
+.fox-select-button { display: flex; align-items: center; justify-content: space-between; gap: .8rem; width: 100%; min-height: 40px; padding: 0 .95rem 0 1rem; border: 1px solid var(--line); border-radius: 99px; background: var(--ivory-soft); color: var(--ink); font-size: .82rem; font-weight: 600; white-space: nowrap; transition: border-color .25s, background-color .25s; }
+.fox-select-button::after { content: ''; width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .3s var(--ease), margin .3s var(--ease); }
+.fox-select-button:hover:not(:disabled), .fox-select.is-open .fox-select-button { border-color: var(--gold); }
+.fox-select.is-open .fox-select-button::after { transform: rotate(225deg); margin-top: 3px; }
+.fox-select-button:disabled { opacity: .5; }
+.fox-select-list { position: absolute; z-index: 800; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: min(280px, 90vw); max-height: min(300px, 50vh); overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--ivory-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 44px rgba(23, 23, 21, .15); text-align: left; animation: foxRise .25s var(--ease); }
+.fox-select-list[hidden] { display: none; }
+.fox-select.is-up .fox-select-list { top: auto; bottom: calc(100% + 6px); }
+.fox-select.is-end .fox-select-list { left: auto; right: 0; }
+.fox-select-option { display: flex; justify-content: space-between; align-items: center; gap: 1.2rem; padding: .55rem .75rem; border-radius: 10px; font-size: .82rem; font-weight: 500; line-height: 1.4; cursor: pointer; }
+.fox-select-option::after { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+.fox-select-option.is-active { background: var(--porcelain); }
+.fox-select-option[aria-selected="true"] { font-weight: 700; }
+.fox-select-option[aria-selected="true"]::after { background: var(--gold); }
+.fox-select-option[aria-disabled="true"] { color: var(--ash); cursor: not-allowed; }
+
+/* readable by screen readers only; shared by every layout */
+.fox-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

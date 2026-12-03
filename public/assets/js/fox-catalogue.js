@@ -79,6 +79,7 @@
             $form.find('[name="colour"]').val(s.colour);
             $form.find('[name="in_stock"]').prop('checked', !!s.in_stock);
             $form.find('[name="sort"]').val(s.sort || 'featured');
+            $form.find('select').each(function () { this.dispatchEvent(new Event('fox:sync')); });
         }
 
         function paintTabs(s) {
@@ -96,6 +97,8 @@
                 }
             }
             heading.textContent = titleFor(s);
+            // the campaign opening belongs to the new-arrivals address only
+            $('#arrivals-hero').prop('hidden', s.mode !== 'new-arrivals');
             document.title = (s.mode === 'shop' ? 'FOX Style Studio & Shop' : titleFor(s)) + ' — FOX APPARELS';
         }
 

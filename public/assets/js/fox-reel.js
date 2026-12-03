@@ -23,21 +23,22 @@
      * Box and spacing for one row. `inset` is the room the controls above and below
      * the garments take, measured from the page, so the pieces use all that is left.
      */
-    function rowLayout(row, W, H, inset) {
+    function rowLayout(row, W, H, inset, full) {
         var phone = W < 640;
         var top = inset.top;
         var s = Math.max(120, H - top - inset.bottom);
         var h, w;
+        var g = full ? 1.1 : 1;      // the standalone page lets pieces grow wider; heights already fill it
 
         if (row === 'top') {
-            h = s * 0.425; w = Math.min(h * 0.94, W * (phone ? 0.58 : 0.32));
+            h = s * 0.425; w = Math.min(h * 0.94 * g, W * (phone ? 0.58 : 0.32) * g);
             return { cy: top + h / 2, w: w, h: h, step: w * (phone ? 0.94 : 1.18) };
         }
         if (row === 'bottom') {
-            h = s * 0.47; w = Math.min(h * 0.72, W * (phone ? 0.42 : 0.27));
+            h = s * 0.47; w = Math.min(h * 0.72 * g, W * (phone ? 0.42 : 0.27) * g);
             return { cy: top + s * 0.385 + h / 2, w: w, h: h, step: w * (phone ? 1.12 : 1.4) };
         }
-        h = s * 0.142; w = Math.min(h * 2.4, W * (phone ? 0.52 : 0.23));
+        h = s * 0.142; w = Math.min(h * 2.4 * g, W * (phone ? 0.52 : 0.23) * g);
         return { cy: top + s * 0.855 + h / 2, w: w, h: h, step: w * (phone ? 0.88 : 1.08) };
     }
 
@@ -72,6 +73,7 @@
         var width = stage.clientWidth;
         var height = stage.clientHeight;
         var inset = { top: 128, bottom: 76 };
+        var full = !!stage.closest('.studio[data-context="full"]');
         var frame = 0;
         var last = 0;
         var busy = false;
@@ -103,7 +105,7 @@
             var row = rows[name];
             var n = row.items.length;
             if (!n) return;
-            var layout = rowLayout(name, width, height, inset);
+            var layout = rowLayout(name, width, height, inset, full);
             var base = name === 'top' ? 200 : (name === 'footwear' ? 100 : 0);
 
             for (var i = 0; i < n; i++) {
@@ -214,7 +216,7 @@
         function onMove(e) {
             if (!pointer || e.pointerId !== pointer.id) return;
             var row = rows[pointer.row];
-            var layout = rowLayout(pointer.row, width, height, inset);
+            var layout = rowLayout(pointer.row, width, height, inset, full);
             var dx = e.clientX - pointer.x;
             var now = performance.now();
             var delta = -dx / layout.step;
@@ -290,7 +292,7 @@
             if (above && above.offsetHeight) inset.top = above.offsetTop + above.offsetHeight + 8;
             if (below && below.offsetHeight) inset.bottom = height - below.offsetTop + 8;
             ROWS.forEach(function (name) {
-                var layout = rowLayout(name, width, height, inset);
+                var layout = rowLayout(name, width, height, inset, full);
                 var hit = rows[name].hit;
                 if (hit) {
                     hit.style.top = (layout.cy - layout.h / 2) + 'px';

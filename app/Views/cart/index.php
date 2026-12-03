@@ -8,7 +8,7 @@
         <?php if (empty($cartSummary['items'])): ?>
             <div class="blank">
                 <p>Your bag is empty.</p>
-                <a href="/shop" class="fox-btn">Open the Style Studio</a>
+                <a href="/style-studio" class="fox-btn">Open the Style Studio</a>
             </div>
         <?php else: ?>
             <div class="split">

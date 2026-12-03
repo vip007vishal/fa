@@ -4,216 +4,349 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Services\InventoryService;
+use App\Services\ProductService;
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use Config\Database;
 
 class ProductAdminController extends BaseController
 {
+    /** Sellable units of a product: active variants only, never negative. */
+    private const AVAILABLE = '(SELECT COALESCE(SUM(GREATEST(pv.stock_on_hand - pv.reserved_stock, 0)), 0) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = 1)';
+    private const LOW = '(SELECT COUNT(*) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = 1 AND pv.stock_on_hand - pv.reserved_stock <= pv.low_stock_threshold)';
+
+    private function db(): BaseConnection
+    {
+        return Database::connect();
+    }
+
+    private function adminId(): int
+    {
+        return (int) session()->get('admin_user_id');
+    }
+
+    // ---------- list ----------
+
     public function products(): string
     {
-        $db = Database::connect();
-        $products = $db->table('products p')
-            ->select('p.*, c.name AS category_name,
-                      (SELECT SUM(pv.stock_on_hand - pv.reserved_stock) FROM product_variants pv WHERE pv.product_id = p.id) AS total_stock,
-                      (SELECT pi.image_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS main_image')
+        $db = $this->db();
+        $filters = [
+            'q'        => trim((string) $this->request->getGet('q')),
+            'state'    => (string) $this->request->getGet('state'),
+            'stock'    => (string) $this->request->getGet('stock'),
+            'category' => (int) $this->request->getGet('category'),
+        ];
+        $archived = $filters['state'] === 'archived';
+
+        $builder = $db->table('products p')
+            ->select('p.*, c.name AS category_name, ssi.id AS studio_item_id, ssi.is_active AS studio_active')
+            ->select(self::AVAILABLE . ' AS available_stock', false)
+            ->select(self::LOW . ' AS low_variants', false)
+            ->select('(SELECT pi.image_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS main_image', false)
             ->join('categories c', 'c.id = p.category_id')
-            ->where('p.deleted_at IS NULL')
-            ->orderBy('p.id', 'DESC')
-            ->get()
-            ->getResultArray();
+            ->join('style_studio_items ssi', 'ssi.product_id = p.id', 'left')
+            ->where($archived ? 'p.deleted_at IS NOT NULL' : 'p.deleted_at IS NULL', null, false);
+
+        if ($filters['q'] !== '') {
+            $builder->groupStart()->like('p.name', $filters['q'])->orLike('p.sku', $filters['q'])->groupEnd();
+        }
+        if ($filters['state'] === 'published' || $filters['state'] === 'draft') {
+            $builder->where('p.is_published', $filters['state'] === 'published' ? 1 : 0);
+        }
+        if ($filters['category']) {
+            $builder->where('p.category_id', $filters['category']);
+        }
+        if ($filters['stock'] === 'out') {
+            $builder->where(self::AVAILABLE . ' = 0', null, false);
+        } elseif ($filters['stock'] === 'low') {
+            $builder->where(self::AVAILABLE . ' > 0', null, false)->where(self::LOW . ' > 0', null, false);
+        } elseif ($filters['stock'] === 'in') {
+            $builder->where(self::AVAILABLE . ' > 0', null, false);
+        }
 
         return view('admin/products/index', [
-            'pageTitle' => 'Products — FOX APPARELS Admin',
-            'activeNav' => 'products',
-            'products'  => $products,
+            'pageTitle'  => 'Products — FOX APPARELS Admin',
+            'activeNav'  => 'products',
+            'products'   => $builder->orderBy('p.updated_at', 'DESC')->orderBy('p.id', 'DESC')->get()->getResultArray(),
+            'categories' => $db->table('categories')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
+            'filters'    => $filters,
+            'archived'   => $archived,
         ]);
     }
+
+    // ---------- create & edit ----------
 
     public function createForm(): string
     {
-        $db = Database::connect();
-        return view('admin/products/form', [
-            'pageTitle'  => 'New Product — FOX APPARELS Admin',
-            'activeNav'  => 'products',
-            'product'    => null,
-            'categories' => $db->table('categories')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
-            'colours'    => $db->table('product_colours')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
-            'sizes'      => $db->table('product_sizes')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
-        ]);
-    }
-
-    public function store()
-    {
-        // Only real images may reach the public folder.
-        $upload = $this->request->getFile('main_image');
-        if ($upload && $upload->getError() !== UPLOAD_ERR_NO_FILE
-            && ! $this->validate(['main_image' => 'uploaded[main_image]|is_image[main_image]|ext_in[main_image,jpg,jpeg,png,webp,avif]|mime_in[main_image,image/jpeg,image/png,image/webp,image/avif]|max_size[main_image,6144]'])) {
-            return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
-        }
-
-        $db  = Database::connect();
-        $now = date('Y-m-d H:i:s');
-        $name = trim((string) $this->request->getPost('name'));
-        $slug = url_title($name, '-', true) . '-' . substr(bin2hex(random_bytes(2)), 0, 4);
-
-        $db->table('products')->insert([
-            'sku'               => strtoupper(trim((string) $this->request->getPost('sku'))),
-            'name'              => $name,
-            'slug'              => $slug,
-            'category_id'       => (int) $this->request->getPost('category_id'),
-            'short_description' => trim((string) $this->request->getPost('short_description')),
-            'description'       => trim((string) $this->request->getPost('description')),
-            'regular_price'     => (float) $this->request->getPost('regular_price'),
-            'sale_price'        => $this->request->getPost('sale_price') ? (float) $this->request->getPost('sale_price') : null,
-            'material'          => trim((string) $this->request->getPost('material')),
-            'fabric'            => trim((string) $this->request->getPost('fabric')),
-            'fit'               => trim((string) $this->request->getPost('fit')),
-            'is_published'      => $this->request->getPost('is_published') ? 1 : 0,
-            'is_featured'       => $this->request->getPost('is_featured') ? 1 : 0,
-            'is_trending'       => $this->request->getPost('is_trending') ? 1 : 0,
-            'is_best_seller'    => $this->request->getPost('is_best_seller') ? 1 : 0,
-            'is_new_arrival'    => $this->request->getPost('is_new_arrival') ? 1 : 0,
-            'is_on_sale'        => $this->request->getPost('sale_price') ? 1 : 0,
-            'studio_enabled'    => $this->request->getPost('studio_enabled') ? 1 : 0,
-            'studio_slot'       => (string) ($this->request->getPost('studio_slot') ?: 'none'),
-            'created_at'        => $now,
-            'updated_at'        => $now,
-        ]);
-        $productId = (int) $db->insertID();
-
-        // Handle optional image upload
-        $file = $this->request->getFile('main_image');
-        if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $newName = $file->getRandomName();
-            $file->move(FCPATH . 'assets/images/products', $newName);
-            $db->table('product_images')->insert([
-                'product_id' => $productId,
-                'image_path' => '/assets/images/products/' . $newName,
-                'alt_text'   => $name,
-                'image_type' => 'main',
-                'is_primary' => 1,
-                'sort_order' => 1,
-                'created_at' => $now,
-            ]);
-        }
-
-        // Create initial variant
-        $colourId = (int) ($this->request->getPost('colour_id') ?: 1);
-        $sizeId   = (int) ($this->request->getPost('size_id') ?: 1);
-        $stock    = (int) ($this->request->getPost('initial_stock') ?: 10);
-        $db->table('product_variants')->insert([
-            'product_id'    => $productId,
-            'colour_id'     => $colourId,
-            'size_id'       => $sizeId,
-            'sku'           => strtoupper(trim((string) $this->request->getPost('sku'))) . '-V1',
-            'stock_on_hand' => $stock,
-            'created_at'    => $now,
-            'updated_at'    => $now,
-        ]);
-
-        return redirect()->to('/admin/products')->with('success', 'Product created successfully.');
+        return $this->form(null);
     }
 
     public function editForm(int $id): string
     {
-        $db = Database::connect();
-        $product = $db->table('products')->where('id', $id)->get()->getRowArray();
+        return $this->form($this->findProduct($id));
+    }
+
+    public function store()
+    {
+        return $this->saveProduct(null);
+    }
+
+    public function update(int $id)
+    {
+        $this->findProduct($id);
+
+        return $this->saveProduct($id);
+    }
+
+    private function findProduct(int $id): array
+    {
+        $product = $this->db()->table('products')->where('id', $id)->get()->getRowArray();
         if (! $product) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+            throw PageNotFoundException::forPageNotFound();
         }
+
+        return $product;
+    }
+
+    private function form(?array $product): string
+    {
+        $db = $this->db();
+        $id = $product ? (int) $product['id'] : 0;
+
         return view('admin/products/form', [
-            'pageTitle'  => 'Edit Product — FOX APPARELS Admin',
+            'pageTitle'  => ($product ? 'Edit ' . $product['name'] : 'New product') . ' — FOX APPARELS Admin',
             'activeNav'  => 'products',
             'product'    => $product,
             'categories' => $db->table('categories')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
             'colours'    => $db->table('product_colours')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
             'sizes'      => $db->table('product_sizes')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
+            'variants'   => $id ? $db->table('product_variants pv')
+                ->select('pv.*')
+                ->join('product_colours pc', 'pc.id = pv.colour_id')
+                ->join('product_sizes ps', 'ps.id = pv.size_id')
+                ->where('pv.product_id', $id)->orderBy('pc.sort_order', 'ASC')->orderBy('ps.sort_order', 'ASC')
+                ->get()->getResultArray() : [],
+            'images'     => $id ? $db->table('product_images')->where('product_id', $id)
+                ->orderBy('is_primary', 'DESC')->orderBy('sort_order', 'ASC')->get()->getResultArray() : [],
+            'studioItem' => $id ? $db->table('style_studio_items')->where('product_id', $id)->get()->getRowArray() : null,
         ]);
     }
 
-    public function update(int $id)
+    private function saveProduct(?int $id)
     {
-        $db = Database::connect();
-        $db->table('products')->where('id', $id)->update([
-            'name'              => trim((string) $this->request->getPost('name')),
-            'category_id'       => (int) $this->request->getPost('category_id'),
-            'short_description' => trim((string) $this->request->getPost('short_description')),
-            'description'       => trim((string) $this->request->getPost('description')),
-            'regular_price'     => (float) $this->request->getPost('regular_price'),
-            'sale_price'        => $this->request->getPost('sale_price') ? (float) $this->request->getPost('sale_price') : null,
-            'is_published'      => $this->request->getPost('is_published') ? 1 : 0,
-            'is_featured'       => $this->request->getPost('is_featured') ? 1 : 0,
-            'is_trending'       => $this->request->getPost('is_trending') ? 1 : 0,
-            'is_best_seller'    => $this->request->getPost('is_best_seller') ? 1 : 0,
-            'is_new_arrival'    => $this->request->getPost('is_new_arrival') ? 1 : 0,
-            'is_on_sale'        => $this->request->getPost('sale_price') ? 1 : 0,
-            'studio_enabled'    => $this->request->getPost('studio_enabled') ? 1 : 0,
-            'studio_slot'       => (string) ($this->request->getPost('studio_slot') ?: 'none'),
-            'updated_at'        => date('Y-m-d H:i:s'),
-        ]);
+        $decode = fn (string $key): array => is_array($value = json_decode((string) $this->request->getPost($key), true)) ? $value : [];
 
-        return redirect()->to('/admin/products')->with('success', 'Product updated.');
+        $files = $this->request->getFileMultiple('images') ?? [];
+        $meta = $decode('images_meta');
+        $uploads = [];
+        foreach (array_values($files) as $i => $file) {
+            if ($file->getError() === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            $uploads[$i] = [
+                'file'       => $file,
+                'image_type' => (string) ($meta[$i]['image_type'] ?? 'alternate'),
+                'alt_text'   => (string) ($meta[$i]['alt_text'] ?? ''),
+                'sort_order' => (int) ($meta[$i]['sort_order'] ?? ($i + 10)),
+            ];
+        }
+
+        $result = (new ProductService())->save(
+            $id,
+            $this->request->getPost(),
+            $decode('variants_json'),
+            (array) ($this->request->getPost('existing') ?? []),
+            $uploads,
+            (string) $this->request->getPost('primary_image') ?: null,
+            $this->adminId()
+        );
+
+        if ($result['success']) {
+            session()->setFlashdata('success', $id ? 'Product saved.' : 'Product created.');
+            $target = '/admin/products/edit/' . $result['id'];
+
+            return $this->request->isAJAX()
+                ? fox_json(true, 'Saved', ['redirect' => $target])
+                : redirect()->to($target);
+        }
+
+        return $this->request->isAJAX()
+            ? fox_json(false, 'The product was not saved.', [], $result['errors'], 422)
+            : redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
+    }
+
+    /** A form left open can hold a spent CSRF token; the form asks for the current one before saving. */
+    public function csrfToken()
+    {
+        return fox_json(true, 'OK');
+    }
+
+    // ---------- quick actions ----------
+
+    public function togglePublish(int $id)
+    {
+        return $this->done((new ProductService())->toggle($id, 'is_published', $this->adminId()), 'Publication state changed.');
+    }
+
+    public function toggleFeatured(int $id)
+    {
+        return $this->done((new ProductService())->toggle($id, 'is_featured', $this->adminId()), 'Featured state changed.');
+    }
+
+    public function archive(int $id)
+    {
+        return $this->done((new ProductService())->archive($id, $this->adminId()), 'Product archived. Orders and history are unchanged.');
+    }
+
+    public function restore(int $id)
+    {
+        return $this->done((new ProductService())->restore($id, $this->adminId()), 'Product restored as a draft. Publish it when it is ready.');
+    }
+
+    public function outOfStock(int $id)
+    {
+        $this->findProduct($id);
+        $result = (new InventoryService())->markProductOutOfStock($id, $this->adminId());
+
+        return redirect()->back()->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    private function done(bool $ok, string $message)
+    {
+        return redirect()->back()->with($ok ? 'success' : 'error', $ok ? $message : 'Nothing was changed.');
+    }
+
+    public function restockForm(int $id): string
+    {
+        $product = $this->findProduct($id);
+
+        return view('admin/products/restock', [
+            'pageTitle' => 'Restock ' . $product['name'] . ' — FOX APPARELS Admin',
+            'activeNav' => 'products',
+            'product'   => $product,
+            'variants'  => $this->variantList(['product' => $id]),
+        ]);
+    }
+
+    public function restock(int $id)
+    {
+        $this->findProduct($id);
+        $quantities = [];
+        foreach ((array) $this->request->getPost('quantity') as $variantId => $value) {
+            $value = trim((string) $value);
+            if ($value !== '' && ! ctype_digit($value)) {
+                return redirect()->back()->withInput()->with('error', 'Quantities must be whole numbers, zero or more.');
+            }
+            $quantities[(int) $variantId] = (int) $value;
+        }
+        $result = (new InventoryService())->restock(
+            $id,
+            $quantities,
+            (string) $this->request->getPost('movement_type'),
+            trim((string) $this->request->getPost('reason')),
+            $this->adminId()
+        );
+
+        return $result['success']
+            ? redirect()->to('/admin/products')->with('success', $result['message'])
+            : redirect()->back()->withInput()->with('error', $result['message']);
+    }
+
+    // ---------- inventory ----------
+
+    private function variantList(array $filters): array
+    {
+        $builder = $this->db()->table('product_variants pv')
+            ->select('pv.*, p.name AS product_name, pc.name AS colour_name, pc.hex_code, ps.name AS size_name')
+            ->join('products p', 'p.id = pv.product_id')
+            ->join('product_colours pc', 'pc.id = pv.colour_id')
+            ->join('product_sizes ps', 'ps.id = pv.size_id');
+
+        if (! empty($filters['product'])) {
+            $builder->where('pv.product_id', (int) $filters['product']);
+        } else {
+            $builder->where('p.deleted_at IS NULL');
+        }
+        if (! empty($filters['q'])) {
+            $builder->groupStart()->like('pv.sku', $filters['q'])->orLike('p.name', $filters['q'])->groupEnd();
+        }
+        if (! empty($filters['colour'])) {
+            $builder->where('pv.colour_id', (int) $filters['colour']);
+        }
+        if (! empty($filters['size'])) {
+            $builder->where('pv.size_id', (int) $filters['size']);
+        }
+        $free = 'pv.stock_on_hand - pv.reserved_stock';
+        if (($filters['stock'] ?? '') === 'out') {
+            $builder->where("{$free} <= 0", null, false);
+        } elseif (($filters['stock'] ?? '') === 'low') {
+            $builder->where("{$free} > 0", null, false)->where("{$free} <= pv.low_stock_threshold", null, false);
+        }
+
+        return $builder->orderBy('p.name', 'ASC')->orderBy('pc.sort_order', 'ASC')->orderBy('ps.sort_order', 'ASC')->get()->getResultArray();
     }
 
     public function inventory(): string
     {
-        $db = Database::connect();
-        $variants = $db->table('product_variants pv')
-            ->select('pv.*, p.name AS product_name, pc.name AS colour_name, ps.name AS size_name')
-            ->join('products p', 'p.id = pv.product_id')
-            ->join('product_colours pc', 'pc.id = pv.colour_id')
-            ->join('product_sizes ps', 'ps.id = pv.size_id')
-            ->orderBy('(pv.stock_on_hand - pv.reserved_stock)', 'ASC', false)
-            ->get()
-            ->getResultArray();
+        $db = $this->db();
+        $filters = [
+            'product' => (int) $this->request->getGet('product'),
+            'q'       => trim((string) $this->request->getGet('q')),
+            'colour'  => (int) $this->request->getGet('colour'),
+            'size'    => (int) $this->request->getGet('size'),
+            'stock'   => (string) $this->request->getGet('stock'),
+        ];
 
         $movements = $db->table('inventory_movements im')
-            ->select('im.*, pv.sku AS variant_sku, p.name AS product_name')
+            ->select('im.*, pv.sku AS variant_sku, p.name AS product_name, u.name AS admin_name')
             ->join('product_variants pv', 'pv.id = im.variant_id')
             ->join('products p', 'p.id = pv.product_id')
-            ->orderBy('im.created_at', 'DESC')
-            ->limit(25)
-            ->get()
-            ->getResultArray();
+            ->join('users u', 'u.id = im.admin_user_id', 'left');
+        if ($filters['product']) {
+            $movements->where('pv.product_id', $filters['product']);
+        }
 
         return view('admin/inventory/index', [
             'pageTitle' => 'Inventory — FOX APPARELS Admin',
             'activeNav' => 'inventory',
-            'variants'  => $variants,
-            'movements' => $movements,
+            'filters'   => $filters,
+            'variants'  => $this->variantList($filters),
+            'movements' => $movements->orderBy('im.id', 'DESC')->limit(40)->get()->getResultArray(),
+            'products'  => $db->table('products')->select('id, name')->where('deleted_at IS NULL')->orderBy('name', 'ASC')->get()->getResultArray(),
+            'colours'   => $db->table('product_colours')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
+            'sizes'     => $db->table('product_sizes')->orderBy('sort_order', 'ASC')->get()->getResultArray(),
         ]);
     }
 
     public function adjustStock()
     {
-        $variantId = (int) $this->request->getPost('variant_id');
-        $type      = (string) $this->request->getPost('movement_type');
-        $qty       = (int) $this->request->getPost('quantity');
-        $reason    = trim((string) $this->request->getPost('reason'));
-
-        $inv = new InventoryService();
-        $res = $inv->adjustStock($variantId, $type, $qty, $reason, (int) session()->get('admin_user_id'));
+        $quantity = trim((string) $this->request->getPost('quantity'));
+        $result = ctype_digit($quantity)
+            ? (new InventoryService())->adjustStock(
+                (int) $this->request->getPost('variant_id'),
+                (string) $this->request->getPost('movement_type'),
+                (int) $quantity,
+                trim((string) $this->request->getPost('reason')),
+                $this->adminId()
+            )
+            : ['success' => false, 'message' => 'Quantity must be a whole number, zero or more.'];
 
         if ($this->request->isAJAX()) {
-            return fox_json($res['success'], $res['message'] ?? 'Stock adjusted.', $res);
+            return fox_json($result['success'], $result['message'], $result, [], $result['success'] ? 200 : 422);
         }
-        return redirect()->to('/admin/inventory')->with($res['success'] ? 'success' : 'error', $res['message'] ?? 'Stock updated.');
+
+        return redirect()->back()->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     public function exportInventoryCsv()
     {
-        $db = Database::connect();
-        $rows = $db->table('product_variants pv')
-            ->select('pv.sku, p.name AS product, pc.name AS colour, ps.name AS size, pv.stock_on_hand, pv.reserved_stock')
-            ->join('products p', 'p.id = pv.product_id')
-            ->join('product_colours pc', 'pc.id = pv.colour_id')
-            ->join('product_sizes ps', 'ps.id = pv.size_id')
-            ->get()
-            ->getResultArray();
+        // a leading =, +, - or @ would be run as a formula by a spreadsheet
+        $cell = static fn (string $value): string => '"' . str_replace('"', '""', preg_match('/^[=+\-@]/', $value) ? "'" . $value : $value) . '"';
 
         $csv = "SKU,Product,Colour,Size,Stock On Hand,Reserved,Available\n";
-        foreach ($rows as $r) {
+        foreach ($this->variantList([]) as $r) {
             $avail = max(0, (int) $r['stock_on_hand'] - (int) $r['reserved_stock']);
-            $csv .= sprintf("\"%s\",\"%s\",\"%s\",\"%s\",%d,%d,%d\n", $r['sku'], $r['product'], $r['colour'], $r['size'], $r['stock_on_hand'], $r['reserved_stock'], $avail);
+            $csv .= implode(',', [$cell($r['sku']), $cell($r['product_name']), $cell($r['colour_name']), $cell($r['size_name']), (int) $r['stock_on_hand'], (int) $r['reserved_stock'], $avail]) . "\n";
         }
 
         return $this->response
@@ -224,8 +357,8 @@ class ProductAdminController extends BaseController
 
     public function categories(): string
     {
-        $db = Database::connect();
-        $categories = $db->table('categories')->orderBy('sort_order', 'ASC')->get()->getResultArray();
+        $categories = $this->db()->table('categories')->orderBy('sort_order', 'ASC')->get()->getResultArray();
+
         return view('admin/products/categories', [
             'pageTitle'  => 'Categories — FOX APPARELS Admin',
             'activeNav'  => 'categories',

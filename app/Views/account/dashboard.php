@@ -1,63 +1,55 @@
-<?= $this->extend('layouts/storefront') ?>
-<?= $this->section('content') ?>
-<section class="page">
-    <div class="container">
-        <header class="page-head">
-            <h1 class="display">Hello, <?= esc($customerUser['name'] ?? '') ?></h1>
-            <p><a href="/account/orders">All orders</a> &middot; <a href="/wishlist">Wishlist</a> &middot; <a href="/account/logout">Sign out</a></p>
-        </header>
+<?= $this->extend('account/shell') ?>
+<?= $this->section('account') ?>
 
-        <div class="split">
-            <div>
-                <h2 class="sub">Recent orders</h2>
-                <?php if (empty($orders)): ?>
-                    <p class="muted">No orders yet.</p>
-                <?php else: ?>
-                    <ul class="rows">
-                        <?php foreach ($orders as $o): ?>
-                            <li><a href="/account/orders/<?= esc($o['order_reference']) ?>">
-                                <span><?= esc($o['order_reference']) ?><small><?= esc(date('d M Y', strtotime($o['created_at']))) ?> &middot; <?= esc(ucwords(str_replace('_', ' ', $o['status']))) ?></small></span>
-                                <strong><?= fox_price($o['total_amount']) ?></strong>
-                            </a></li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
+<?php $done = count(array_filter($completion, static fn ($step) => $step[1])); ?>
+<header class="page-head">
+    <h1 class="display">Hello, <?= esc(strtok(trim($user['name']), ' ')) ?></h1>
+    <p>Your orders, saved looks and details in one place.</p>
+</header>
 
-                <h2 class="sub is-spaced">Saved looks</h2>
-                <?php if (empty($looks)): ?>
-                    <p class="muted">Looks you save in the <a href="/shop#fox-style-studio">Style Studio</a> appear here.</p>
-                <?php else: ?>
-                    <div class="saved-looks">
-                        <?php foreach ($looks as $lk): ?>
-                            <a class="saved-look" href="/shop?look=<?= esc($lk['share_code'], 'url') ?>#fox-style-studio">
-                                <span class="saved-look-stack">
-                                    <?php foreach ($lk['pieces'] as $piece): ?><img src="<?= esc($piece['image']) ?>" alt="" loading="lazy"><?php endforeach; ?>
-                                </span>
-                                <strong><?= esc($lk['title']) ?></strong>
-                                <?php foreach ($lk['pieces'] as $piece): ?><small><?= esc($piece['name']) ?><?= $piece['size'] ? ', ' . esc($piece['size']) : '' ?></small><?php endforeach; ?>
-                                <small class="saved-date">Saved <?= esc(date('d M Y, h:i A', strtotime($lk['created_at']))) ?></small>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-
-            <aside class="panel">
-                <h2>Profile</h2>
-                <form method="post" action="/account/profile" class="form-grid">
-                    <?= csrf_field() ?>
-                    <label class="field"><span>Name</span><input type="text" name="name" value="<?= esc($customerUser['name']) ?>" required></label>
-                    <label class="field"><span>Phone</span><input type="tel" name="phone" value="<?= esc($customerUser['phone']) ?>" required></label>
-                    <div class="field"><button type="submit" class="fox-btn is-block">Save profile</button></div>
-                </form>
-                <?php if (! empty($addresses)): ?>
-                    <h2>Addresses</h2>
-                    <?php foreach ($addresses as $ad): ?>
-                        <p><strong><?= esc($ad['label']) ?>:</strong> <?= esc($ad['address_line1']) ?>, <?= esc($ad['city']) ?> <?= esc($ad['pin_code']) ?></p>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </aside>
-        </div>
+<?php if ($done < count($completion)): ?>
+    <div class="acc-block">
+        <h2 class="sub">Complete your profile <small class="muted"><?= $done ?> of <?= count($completion) ?></small></h2>
+        <div class="acc-meter" role="img" aria-label="<?= $done ?> of <?= count($completion) ?> details added"><i style="width:<?= (int) round($done / count($completion) * 100) ?>%"></i></div>
+        <ul class="acc-steps">
+            <?php foreach ($completion as [$label, $isDone, $href]): ?>
+                <li class="<?= $isDone ? 'is-done' : '' ?>"><?= $isDone ? $label : '<a href="' . $href . '">Add ' . lcfirst($label) . '</a>' ?></li>
+            <?php endforeach; ?>
+        </ul>
     </div>
+<?php endif; ?>
+
+<section class="acc-block">
+    <header><h2 class="sub">Recent orders</h2><?php if ($orderCount): ?><a href="/account/orders">All <?= $orderCount ?> orders</a><?php endif; ?></header>
+    <?php if (! $orders): ?>
+        <div class="acc-empty"><p>No orders yet.</p><a href="/shop" class="fox-btn">Browse the shop</a></div>
+    <?php else: ?>
+        <?= view('account/order_rows', ['orders' => $orders], ['saveData' => false]) ?>
+    <?php endif; ?>
 </section>
+
+<section class="acc-block">
+    <header><h2 class="sub">Saved looks</h2><?php if ($lookCount): ?><a href="/account/looks">All <?= $lookCount ?> looks</a><?php endif; ?></header>
+    <?php if (! $looks): ?>
+        <div class="acc-empty"><p>No saved looks yet.</p><a href="/style-studio" class="fox-btn">Open the Style Studio</a></div>
+    <?php else: ?>
+        <?= view('account/look_cards', ['looks' => $looks], ['saveData' => false]) ?>
+    <?php endif; ?>
+</section>
+
+<section class="acc-block">
+    <header><h2 class="sub">Default address</h2><?php if ($addressCount): ?><a href="/account/addresses">Manage <?= $addressCount ?> saved</a><?php endif; ?></header>
+    <?php if (! $defaultAddress): ?>
+        <div class="acc-empty"><p>No saved address yet.</p><a href="/account/addresses#address-form" class="fox-btn">Add an address</a></div>
+    <?php else: ?>
+        <p><strong><?= esc($defaultAddress['full_name']) ?></strong> &middot; <?= esc($defaultAddress['label']) ?><br>
+            <?= esc(implode(', ', array_filter([$defaultAddress['address_line1'], $defaultAddress['address_line2'], $defaultAddress['city'], $defaultAddress['state']]))) ?> <?= esc($defaultAddress['pin_code']) ?></p>
+    <?php endif; ?>
+</section>
+
+<section class="acc-block">
+    <header><h2 class="sub">Wishlist</h2><a href="/wishlist">Open wishlist</a></header>
+    <p class="muted"><?= $wishlistCount ? $wishlistCount . ($wishlistCount === 1 ? ' piece saved.' : ' pieces saved.') : 'Nothing saved yet.' ?></p>
+</section>
+
 <?= $this->endSection() ?>

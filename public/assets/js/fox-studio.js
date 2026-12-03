@@ -402,7 +402,7 @@
             $.ajax({ url: '/api/studio/save-look', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
                 .done(function (res) {
                     if (res.success) {
-                        window.FoxApp.toast('Look saved to your account.', false, { text: 'View', href: '/account' });
+                        window.FoxApp.toast('Look saved to your account.', false, { text: 'View', href: '/account/looks' });
                     } else {
                         window.FoxApp.toast(res.message || 'Could not save the look.', true);
                     }
@@ -481,6 +481,14 @@
             });
             applyAutoTheme();
             studio.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // leaving the standalone page returns to wherever the visitor came from
+        $studio.on('click', '[data-studio-back]', function (e) {
+            if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) {
+                e.preventDefault();
+                history.back();
+            }
         });
 
         // ---------- first state ----------

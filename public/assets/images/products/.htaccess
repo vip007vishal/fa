@@ -1,0 +1,11 @@
+# Uploaded product images only: nothing in this folder may run as code.
+<IfModule mod_authz_core.c>
+    <FilesMatch "(?i)\.(php\d?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp)(\..*)?$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+Options -ExecCGI
+RemoveHandler .php .phtml .phar

@@ -66,6 +66,52 @@ class ShopController extends BaseStoreController
         return $this->renderListing($titles[$type] ?? 'Catalogue', $type, null, false);
     }
 
+    /** The Studio on its own page: same engine and data, no site chrome. */
+    public function studio(): string
+    {
+        $service = new StyleStudioService($this->db);
+        $lockId = (int) $this->request->getGet('lock_product');
+        $data = $service->getStudioData($lockId ?: null);
+        $notice = null;
+
+        if ($lockId && empty($data['locked_initial'])) {
+            $product = $this->db->table('products')->where('id', $lockId)->where('is_published', 1)->where('deleted_at IS NULL')->get()->getRowArray();
+            $notice = $product
+                ? ['text' => $product['name'] . ' is not in the Style Studio yet.', 'href' => '/product/' . $product['slug'], 'link' => 'Back to the piece']
+                : ['text' => 'That piece is not available.', 'href' => '/shop', 'link' => 'Browse the shop'];
+        }
+
+        $code = trim((string) $this->request->getGet('look'));
+        if ($code !== '') {
+            $look = $service->getSavedLookByCode($code);
+            if (! $look) {
+                $notice = ['text' => 'That saved look could not be found.', 'href' => '/account/looks', 'link' => 'Your saved looks'];
+            } else {
+                $data['restore'] = $this->restorePayload($look);
+                foreach (['top', 'bottom', 'footwear'] as $slot) {
+                    if (! in_array((int) $look[$slot . '_item_id'], array_column($data['slots'][$slot], 'studio_item_id'), true)) {
+                        $notice = ['text' => 'A piece from this look is no longer available, so another is shown in its place.', 'href' => '/shop', 'link' => 'Browse the shop'];
+                    }
+                }
+            }
+        }
+
+        return view('style-studio/fullscreen', $this->storeViewData([
+            'pageTitle'  => 'FOX Style Studio',
+            'studioData' => $data,
+            'notice'     => $notice,
+        ]));
+    }
+
+    /** What the browser needs to rebuild a saved look; ownership columns never leave the server. */
+    private function restorePayload(array $look): array
+    {
+        return array_intersect_key($look, array_flip([
+            'top_item_id', 'top_variant_id', 'bottom_item_id', 'bottom_variant_id',
+            'footwear_item_id', 'footwear_variant_id', 'theme_id', 'title',
+        ]));
+    }
+
     protected function renderListing(string $heading, string $mode, ?array $category = null, bool $showStudio = false, ?string $initialSlot = null): string
     {
         $filters = $this->request->getGet();
@@ -79,10 +125,7 @@ class ShopController extends BaseStoreController
 
             $code = (string) $this->request->getGet('look');
             if ($code !== '' && ($look = $studioService->getSavedLookByCode($code))) {
-                $studioData['restore'] = array_intersect_key($look, array_flip([
-                    'top_item_id', 'top_variant_id', 'bottom_item_id', 'bottom_variant_id',
-                    'footwear_item_id', 'footwear_variant_id', 'theme_id', 'title',
-                ]));
+                $studioData['restore'] = $this->restorePayload($look);
             }
         }
 

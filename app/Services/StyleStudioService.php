@@ -360,7 +360,7 @@ class StyleStudioService
         return [
             'success'    => true,
             'share_code' => $shareCode,
-            'share_url'  => base_url('shop?look=' . $shareCode),
+            'share_url'  => base_url('style-studio?look=' . $shareCode),
         ];
     }
 

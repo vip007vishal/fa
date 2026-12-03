@@ -13,18 +13,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/fox-design.css?v=3">
+    <link rel="stylesheet" href="/assets/css/fox-design.css?v=9">
     <?php if (($bodyClass ?? '') === 'is-home'): ?>
         <?php $heroDesktop = $sections['hero']['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg'; ?>
         <?php $heroMobile = $sections['hero']['image_mobile'] ?: $heroDesktop; ?>
         <link rel="preload" as="image" href="<?= esc($heroDesktop, 'attr') ?>" media="(min-width: 701px) and (orientation: landscape), (min-width: 1101px)">
         <link rel="preload" as="image" href="<?= esc($heroMobile, 'attr') ?>" media="(max-width: 700px), (max-width: 1100px) and (orientation: portrait)">
-        <link rel="stylesheet" href="/assets/css/fox-home.css?v=3">
+        <link rel="stylesheet" href="/assets/css/fox-home.css?v=9">
     <?php else: ?>
-        <link rel="stylesheet" href="/assets/css/fox-pages.css?v=3">
+        <link rel="stylesheet" href="/assets/css/fox-pages.css?v=9">
     <?php endif; ?>
     <?php if (! empty($loadStudio)): ?>
-        <link rel="stylesheet" href="/assets/css/fox-studio.css?v=3">
+        <link rel="stylesheet" href="/assets/css/fox-studio.css?v=9">
     <?php endif; ?>
 </head>
 <body class="<?= esc(trim(($bodyClass ?? '') . (! empty($studioHero) ? ' has-studio-hero' : '')), 'attr') ?>">
@@ -51,6 +51,9 @@
         <div class="fox-header-actions">
             <a href="/shop#catalogue-search" class="fox-icon-btn" data-search-link aria-label="Search the catalogue">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            </a>
+            <a href="/style-studio" class="fox-icon-btn" aria-label="Open FOX Style Studio" title="Open FOX Style Studio">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 2-.8 2-1.7 0-1.300-1.200-1.500-1.200-2.700 0-.9.800-1.600 1.800-1.600h2.100a3.8 3.8 0 0 0 3.8-3.8c0-4-3.800-7.200-8.5-7.2Z"/><circle cx="7.6" cy="11.4" r="1.1"/><circle cx="10.4" cy="7.7" r="1.1"/><circle cx="15" cy="7.9" r="1.1"/></svg>
             </a>
             <a href="<?= $customerUser ? '/account' : '/account/login' ?>" class="fox-icon-btn fox-hide-sm" aria-label="Account">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
@@ -83,7 +86,7 @@
             <div>
                 <div class="fox-label">Edits</div>
                 <ul class="fox-mega-links">
-                    <li><a href="/shop">Style Studio</a></li>
+                    <li><a href="/style-studio">Style Studio</a></li>
                     <li><a href="/trending">Trending</a></li>
                     <li><a href="/best-sellers">Best sellers</a></li>
                 </ul>
@@ -119,7 +122,7 @@
             <div>
                 <div class="fox-label">Shop</div>
                 <ul class="fox-footer-links">
-                    <li><a href="/shop">Style Studio</a></li>
+                    <li><a href="/style-studio">Style Studio</a></li>
                     <li><a href="/new-arrivals">New arrivals</a></li>
                     <?php foreach (array_slice($navCategories, 0, 6) as $c): ?>
                         <li><a href="/category/<?= esc($c['slug']) ?>"><?= esc($c['name']) ?></a></li>
@@ -129,13 +132,15 @@
             <div>
                 <div class="fox-label">Client services</div>
                 <ul class="fox-footer-links">
-                    <li><a href="/track-order">Track order</a></li>
+                    <li><a href="/tailoring">Tailoring &amp; Fit</a></li>
                     <li><a href="/size-guide">Size guide</a></li>
+                    <li><a href="/materials-care">Materials &amp; Care</a></li>
+                    <li><a href="/faq">FAQ</a></li>
+                    <li><a href="/contact">Contact</a></li>
                     <li><a href="/shipping-policy">Shipping</a></li>
                     <li><a href="/return-policy">Returns &amp; exchanges</a></li>
                     <li><a href="/cancellation-policy">Cancellations</a></li>
-                    <li><a href="/faq">FAQ</a></li>
-                    <li><a href="/contact">Contact</a></li>
+                    <li><a href="/track-order">Track order</a></li>
                 </ul>
             </div>
             <div>
@@ -157,15 +162,14 @@
     </div>
 </footer>
 
-<div id="fox-drawer-backdrop" class="fox-drawer-backdrop"></div>
-
 <aside id="fox-mobile-drawer" class="fox-drawer is-left" aria-label="Mobile navigation">
     <div class="fox-drawer-head">
         <span class="fox-brand"><span class="fox-brand-mark">FOX</span><span class="fox-brand-sub">Apparels</span></span>
         <button type="button" class="fox-close" data-close-drawers aria-label="Close">&times;</button>
     </div>
     <nav class="fox-drawer-nav">
-        <a href="/shop">Style Studio</a>
+        <a href="/style-studio">Style Studio</a>
+        <a href="/shop">Shop</a>
         <a href="/new-arrivals">New in</a>
         <a href="/collections">Collections</a>
         <?php foreach ($navCategories as $c): ?>
@@ -177,34 +181,22 @@
     </nav>
 </aside>
 
-<aside id="fox-cart-drawer" class="fox-drawer" aria-label="Shopping bag">
-    <div class="fox-drawer-head">
-        <h2>Your bag <small>(<span id="fox-drawer-cart-count"><?= (int) ($cartSummary['item_count'] ?? 0) ?></span>)</small></h2>
-        <button type="button" class="fox-close" data-close-drawers aria-label="Close">&times;</button>
-    </div>
-    <div id="fox-mini-cart-items" class="fox-drawer-body"></div>
-    <div class="fox-drawer-foot">
-        <div class="fox-line"><span>Subtotal</span><strong id="fox-mini-cart-subtotal"><?= fox_price($cartSummary['subtotal'] ?? 0) ?></strong></div>
-        <div class="fox-drawer-actions">
-            <a href="/cart" class="fox-btn is-ghost">View bag</a>
-            <a href="/checkout" class="fox-btn">Submit order</a>
-        </div>
-    </div>
-</aside>
+<?= view('partials/cart_drawer', ['cartSummary' => $cartSummary ?? []]) ?>
 
 <dialog id="fox-quickview" class="fox-quickview" aria-label="Quick view"></dialog>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-<script src="/assets/js/fox-app.js?v=3"></script>
+<script src="/assets/js/fox-select.js?v=9"></script>
+<script src="/assets/js/fox-app.js?v=9"></script>
 <?php if (($bodyClass ?? '') === 'is-home'): ?>
-    <script src="/assets/js/fox-home.js?v=3"></script>
+    <script src="/assets/js/fox-home.js?v=9"></script>
 <?php endif; ?>
 <?php if (! empty($loadCatalogue)): ?>
-    <script src="/assets/js/fox-catalogue.js?v=3"></script>
+    <script src="/assets/js/fox-catalogue.js?v=9"></script>
 <?php endif; ?>
 <?php if (! empty($loadStudio)): ?>
-    <script src="/assets/js/fox-reel.js?v=3"></script>
-    <script src="/assets/js/fox-studio.js?v=3"></script>
+    <script src="/assets/js/fox-reel.js?v=9"></script>
+    <script src="/assets/js/fox-studio.js?v=9"></script>
 <?php endif; ?>
 </body>
 </html>

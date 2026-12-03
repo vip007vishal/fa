@@ -9,13 +9,15 @@ use CodeIgniter\Router\RouteCollection;
 // Storefront & Editorial Pages
 $routes->get('/', 'Store\HomeController::index');
 $routes->get('sitemap.xml', 'Store\HomeController::sitemap');
-$routes->get('about', 'Store\HomeController::page/about');
-$routes->get('contact', 'Store\HomeController::page/contact');
-$routes->get('size-guide', 'Store\HomeController::page/size-guide');
-$routes->get('faq', 'Store\HomeController::page/faq');
-$routes->get('shipping-policy', 'Store\HomeController::page/shipping-policy');
-$routes->get('return-policy', 'Store\HomeController::page/return-policy');
-$routes->get('cancellation-policy', 'Store\HomeController::page/cancellation-policy');
+$routes->get('about', 'Store\ContentController::about');
+$routes->get('contact', 'Store\ContentController::contact');
+$routes->get('tailoring', 'Store\ContentController::tailoring');
+$routes->get('materials-care', 'Store\ContentController::materialsCare');
+$routes->get('size-guide', 'Store\ContentController::sizeGuide');
+$routes->get('faq', 'Store\ContentController::faq');
+$routes->get('shipping-policy', 'Store\ContentController::shipping');
+$routes->get('return-policy', 'Store\ContentController::returns');
+$routes->get('cancellation-policy', 'Store\ContentController::cancellation');
 $routes->get('privacy-policy', 'Store\HomeController::page/privacy-policy');
 $routes->get('terms', 'Store\HomeController::page/terms');
 
@@ -33,6 +35,7 @@ $routes->get('product/(:segment)', 'Catalogue\ShopController::detail/$1');
 // Cart, Wishlist & Order Submission (No Payment)
 $routes->get('cart', 'Cart\CartController::index');
 $routes->get('wishlist', 'Cart\CartController::wishlist');
+$routes->get('style-studio', 'Catalogue\ShopController::studio');
 $routes->get('checkout', 'Orders\CheckoutController::index');
 $routes->post('checkout/submit', 'Orders\CheckoutController::submit');
 $routes->get('order-confirmation/(:segment)', 'Orders\CheckoutController::confirmation/$1');
@@ -64,8 +67,15 @@ $routes->group('account', ['filter' => 'customer_auth'], static function ($route
     $routes->get('/', 'Account\AccountController::dashboard');
     $routes->get('orders', 'Account\AccountController::orders');
     $routes->get('orders/(:segment)', 'Account\AccountController::orderDetail/$1');
+    $routes->get('profile', 'Account\AccountController::profile');
     $routes->post('profile', 'Account\AccountController::profilePost');
-    $routes->post('addresses', 'Account\AccountController::addressPost');
+    $routes->post('password', 'Account\AccountController::passwordPost');
+    $routes->get('addresses', 'Account\AccountController::addresses');
+    $routes->post('addresses', 'Account\AccountController::addressSave');
+    $routes->post('addresses/(:num)', 'Account\AccountController::addressSave/$1');
+    $routes->post('addresses/(:num)/default', 'Account\AccountController::addressDefault/$1');
+    $routes->post('addresses/(:num)/delete', 'Account\AccountController::addressDelete/$1');
+    $routes->get('looks', 'Account\AccountController::looks');
 });
 
 // Administration Auth
@@ -81,6 +91,14 @@ $routes->group('admin', ['filter' => 'admin_auth'], static function ($routes) {
     $routes->post('products/store', 'Admin\ProductAdminController::store');
     $routes->get('products/edit/(:num)', 'Admin\ProductAdminController::editForm/$1');
     $routes->post('products/update/(:num)', 'Admin\ProductAdminController::update/$1');
+    $routes->post('products/(:num)/publish', 'Admin\ProductAdminController::togglePublish/$1');
+    $routes->post('products/(:num)/feature', 'Admin\ProductAdminController::toggleFeatured/$1');
+    $routes->post('products/(:num)/out-of-stock', 'Admin\ProductAdminController::outOfStock/$1');
+    $routes->get('products/(:num)/restock', 'Admin\ProductAdminController::restockForm/$1');
+    $routes->post('products/(:num)/restock', 'Admin\ProductAdminController::restock/$1');
+    $routes->post('products/(:num)/archive', 'Admin\ProductAdminController::archive/$1');
+    $routes->post('products/(:num)/restore', 'Admin\ProductAdminController::restore/$1');
+    $routes->get('csrf-token', 'Admin\ProductAdminController::csrfToken');
     $routes->get('categories', 'Admin\ProductAdminController::categories');
 
     $routes->get('inventory', 'Admin\ProductAdminController::inventory');

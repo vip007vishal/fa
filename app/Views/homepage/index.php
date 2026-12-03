@@ -75,6 +75,28 @@ $delay     = 0;
     </div>
 </section>
 
+<!-- SHOP BY CATEGORY: expanding index -->
+<?php if ($categoryCards): ?>
+<section class="section cat-index" aria-labelledby="cat-index-title">
+    <header class="section-head container">
+        <h2 class="display" id="cat-index-title">Shop by <em>category</em></h2>
+        <a class="fox-link" href="/shop#catalogue">Everything</a>
+    </header>
+    <div class="cats container">
+        <?php foreach ($categoryCards as $cat): ?>
+            <a class="cat" href="/category/<?= esc($cat['slug']) ?>">
+                <img<?= $cat['is_photo'] ? ' class="is-photo"' : '' ?> src="<?= esc($cat['image']) ?>" alt="" loading="lazy" decoding="async">
+                <span class="cat-text">
+                    <span class="cat-name"><?= esc($cat['name']) ?></span>
+                    <span class="cat-count"><?= (int) $cat['available'] ?> <?= (int) $cat['available'] === 1 ? 'piece' : 'pieces' ?> available</span>
+                    <i class="cat-go" aria-hidden="true">&rarr;</i>
+                </span>
+            </a>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
+
 <!-- NEW ARRIVALS: horizontal rail -->
 <?php if ($newArrivals): ?>
 <section class="section">
@@ -121,23 +143,6 @@ $delay     = 0;
     <p><?= esc($studioSec['body_text'] ?? '') ?></p>
 </section>
 <?= view('style-studio/widget', ['studioData' => $studioData, 'isLoggedIn' => (bool) $customerUser, 'context' => 'home']) ?>
-
-<!-- SHOP BY CATEGORY: expanding panels -->
-<section class="section">
-    <header class="section-head container">
-        <h2 class="display">Shop by <em>category</em></h2>
-        <a class="fox-link" href="/shop#catalogue">Everything</a>
-    </header>
-    <div class="cats container">
-        <?php foreach ($navCategories as $cat): ?>
-            <a class="cat" href="/category/<?= esc($cat['slug']) ?>">
-                <img src="<?= esc($cat['image_path'] ?: '/assets/images/homepage/collection-intro.jpg') ?>" alt="" loading="lazy" decoding="async">
-                <span class="cat-name"><?= esc($cat['name']) ?></span>
-                <span class="cat-count"><?= (int) ($categoryCounts[$cat['id']] ?? 0) ?></span>
-            </a>
-        <?php endforeach; ?>
-    </div>
-</section>
 
 <!-- TRENDING: grid -->
 <?php if ($trending): ?>

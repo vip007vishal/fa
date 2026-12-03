@@ -1,15 +1,17 @@
 <?php
 /**
  * FOX Style Studio — three independent garment reels.
- * One widget, two presentations: "home" carries the outfit summary, "shop" is a
- * full-width showroom with only the outfit price and an add-to-bag button.
+ * One widget, three presentations: "home" carries the outfit summary, "shop" is a
+ * full-width showroom with only the outfit price and an add-to-bag button, and
+ * "full" is the standalone page: the showroom plus sizes and saving in a panel.
  * All clothing is real product photography; JavaScript only positions and filters it.
  *
  * @var array  $studioData from StyleStudioService::getStudioData()
- * @var string $context    'home' or 'shop'
+ * @var string $context    'home', 'shop' or 'full'
  */
-$context = ($context ?? 'shop') === 'home' ? 'home' : 'shop';
+$context = in_array($context ?? 'shop', ['home', 'full'], true) ? $context : 'shop';
 $isHome  = $context === 'home';
+$isFull  = $context === 'full';
 $themes = $studioData['themes'] ?? [];
 $moods  = $studioData['moods'] ?? [];
 $slots  = $studioData['slots'] ?? ['top' => [], 'bottom' => [], 'footwear' => []];
@@ -36,15 +38,22 @@ $icon = static fn (string $name) => '<svg viewBox="0 0 24 24" fill="none" stroke
         <div class="studio-top">
             <h2 class="studio-name">Style <em>Studio</em></h2>
 
+            <?php if ($isFull): ?>
+            <div class="studio-lead">
+                <a class="studio-back" href="/shop" data-studio-back aria-label="Leave the Style Studio" title="Leave the Studio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+                </a>
+            <?php endif; ?>
             <label class="studio-mood">
                 <span>Mood</span>
-                <select data-mood>
+                <select data-mood aria-label="Mood" data-fox-select>
                     <option value="">Any</option>
                     <?php foreach ($moods as $m): ?>
                         <option value="<?= (int) $m['id'] ?>"><?= esc(str_replace(' Edit', '', $m['name'])) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
+            <?php if ($isFull): ?></div><?php endif; ?>
 
             <div class="studio-backdrops" role="group" aria-label="Backdrop">
                 <button type="button" class="studio-auto is-active" data-theme="" aria-pressed="true">Auto</button>
@@ -97,6 +106,9 @@ $icon = static fn (string $name) => '<svg viewBox="0 0 24 24" fill="none" stroke
                         <?= $icon('bag') ?><i aria-hidden="true"></i>
                     </button>
                 </div>
+                <?php if ($isFull): ?>
+                    <button type="button" class="studio-sizes" data-open-summary aria-expanded="false">Sizes <span data-sizes-line></span></button>
+                <?php endif; ?>
             <?php endif; ?>
 
             <div class="studio-play">
@@ -126,7 +138,7 @@ $icon = static fn (string $name) => '<svg viewBox="0 0 24 24" fill="none" stroke
         </div>
     </div>
 
-    <?php if ($isHome): ?>
+    <?php if ($isHome || $isFull): ?>
     <aside class="studio-summary" aria-label="Your look">
         <header>
             <div>
