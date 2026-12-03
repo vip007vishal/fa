@@ -1,0 +1,408 @@
+/* ==========================================================================
+   FOX STYLE STUDIO — LUXURY PHOTOGRAPHIC OUTFIT BUILDER
+   Strict Obsidian / Charcoal / Graphite / Espresso / Warm Ivory / Stone / Bronze
+   ========================================================================== */
+
+.fox-studio-section {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(3rem, 5vw, 5rem) 0;
+    background-color: var(--studio-bg, #10100F);
+    color: var(--studio-text-primary, #F2EBDD);
+    transition: background-color 560ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 420ms ease;
+    border-top: 1px solid var(--studio-border, #39352C);
+    border-bottom: 1px solid var(--studio-border, #39352C);
+}
+
+/* Subtle photographic studio radial spotlight */
+.fox-studio-spotlight {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--studio-lighting, radial-gradient(circle at 50% 42%, rgba(214, 189, 133, 0.11) 0%, transparent 64%));
+    transition: opacity 560ms ease;
+    z-index: 0;
+}
+
+.fox-studio-inner {
+    position: relative;
+    z-index: 1;
+}
+
+.fox-studio-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--studio-border, #39352C);
+}
+
+.fox-studio-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 4.2vw, 3.8rem);
+    font-weight: 400;
+    line-height: 1.02;
+    margin: 0.35rem 0 0.5rem;
+    color: var(--studio-text-primary, #F2EBDD);
+}
+
+.fox-studio-subtitle {
+    color: var(--studio-text-secondary, #D8C9AE);
+    max-width: 540px;
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+/* Toolbar: Moods + Theme Swatches */
+.fox-studio-controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+.fox-mood-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.fox-mood-pill {
+    background: transparent;
+    border: 1px solid var(--studio-border, #39352C);
+    color: var(--studio-text-secondary, #D8C9AE);
+    padding: 0.42rem 0.95rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transition: all 220ms ease;
+}
+.fox-mood-pill:hover,
+.fox-mood-pill.is-active {
+    border-color: var(--studio-accent, #B69A61);
+    background-color: var(--studio-accent, #B69A61);
+    color: #10100F;
+    font-weight: 600;
+}
+
+.fox-theme-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+.fox-theme-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--studio-text-secondary, #D8C9AE);
+}
+.fox-theme-auto-btn {
+    background: transparent;
+    border: 1px solid var(--studio-border, #39352C);
+    color: var(--studio-text-primary, #F2EBDD);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.32rem 0.7rem;
+}
+.fox-theme-auto-btn.is-active {
+    border-color: var(--studio-accent, #B69A61);
+    color: var(--studio-accent, #B69A61);
+}
+.fox-theme-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 0;
+    transition: transform 200ms ease;
+}
+.fox-theme-swatch:hover { transform: scale(1.12); }
+.fox-theme-swatch.is-active {
+    outline: 2px solid var(--studio-accent, #B69A61);
+    outline-offset: 3px;
+}
+
+/* Main Studio Workspace: 3 Independent Tracks + Summary Sidebar */
+.fox-studio-workspace {
+    display: grid;
+    grid-template-columns: 1.55fr 0.85fr;
+    gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+}
+
+.fox-studio-tracks {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.fox-track-row {
+    position: relative;
+    border: 1px solid var(--studio-border, #39352C);
+    background: var(--studio-surface, rgba(36, 34, 30, 0.35));
+    padding: 0.85rem 1rem;
+    transition: border-color 300ms ease, background-color 500ms ease;
+}
+
+.fox-track-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+}
+.fox-track-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--studio-accent, #B69A61);
+}
+.fox-track-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.fox-track-btn {
+    background: transparent;
+    border: 1px solid var(--studio-border, #39352C);
+    color: var(--studio-text-secondary, #D8C9AE);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.28rem 0.62rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: all 200ms ease;
+}
+.fox-track-btn:hover {
+    border-color: var(--studio-accent, #B69A61);
+    color: var(--studio-text-primary, #F2EBDD);
+}
+.fox-track-btn.is-locked {
+    background-color: var(--studio-accent, #B69A61);
+    border-color: var(--studio-accent, #B69A61);
+    color: #10100F;
+    font-weight: 600;
+}
+
+/* Horizontal Scroll Track */
+.fox-track-viewport {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.fox-track-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(16, 16, 15, 0.72);
+    border: 1px solid rgba(214, 189, 133, 0.35);
+    color: #F2EBDD;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.fox-track-arrow:hover {
+    background: var(--fox-gold);
+    color: #10100F;
+}
+.fox-track-arrow.prev { left: 0.25rem; }
+.fox-track-arrow.next { right: 0.25rem; }
+
+.fox-track-scroller {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding: 0.35rem 2.75rem;
+    scrollbar-width: none;
+    cursor: grab;
+    width: 100%;
+}
+.fox-track-scroller::-webkit-scrollbar { display: none; }
+.fox-track-scroller.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+}
+
+.fox-garment-slide {
+    flex: 0 0 210px;
+    scroll-snap-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.5rem;
+    border: 1px solid transparent;
+    opacity: 0.52;
+    transform: scale(0.92);
+    transition: opacity 320ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms ease;
+    cursor: pointer;
+    user-select: none;
+}
+.fox-garment-slide.is-selected {
+    opacity: 1;
+    transform: scale(1.03);
+    border-color: var(--studio-accent, #B69A61);
+}
+
+.fox-garment-frame {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 245px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+.fox-track-row[data-slot="footwear"] .fox-garment-frame {
+    max-height: 185px;
+}
+
+.fox-garment-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    /* Subtle natural floor/ambient contact shadow without rectangular boxes */
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.28));
+}
+
+.fox-garment-caption {
+    margin-top: 0.45rem;
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--studio-text-primary, #F2EBDD);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+.fox-garment-price {
+    font-size: 0.74rem;
+    color: var(--studio-accent, #B69A61);
+    font-weight: 600;
+}
+
+/* Summary & Look Panel */
+.fox-studio-panel {
+    border: 1px solid var(--studio-border, #39352C);
+    background: var(--studio-surface, rgba(36, 34, 30, 0.55));
+    padding: 1.75rem;
+    position: sticky;
+    top: 96px;
+}
+
+.fox-studio-panel-title {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    margin: 0.25rem 0 1.25rem;
+    color: var(--studio-text-primary, #F2EBDD);
+}
+
+.fox-selected-piece {
+    padding: 1rem 0;
+    border-top: 1px solid var(--studio-border, #39352C);
+}
+.fox-selected-piece-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+.fox-selected-slot {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--studio-accent, #B69A61);
+}
+.fox-selected-name {
+    font-size: 0.96rem;
+    font-weight: 500;
+    color: var(--studio-text-primary, #F2EBDD);
+    margin: 0.2rem 0;
+}
+.fox-selected-price {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--studio-text-primary, #F2EBDD);
+}
+.fox-selected-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+.fox-studio-size-btn {
+    background: transparent;
+    border: 1px solid var(--studio-border, #39352C);
+    color: var(--studio-text-primary, #F2EBDD);
+    font-size: 0.72rem;
+    padding: 0.26rem 0.58rem;
+    min-width: 32px;
+}
+.fox-studio-size-btn.is-selected {
+    background-color: var(--studio-accent, #B69A61);
+    border-color: var(--studio-accent, #B69A61);
+    color: #10100F;
+    font-weight: 600;
+}
+.fox-studio-size-btn:disabled {
+    opacity: 0.35;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+.fox-studio-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--studio-border, #39352C);
+    border-bottom: 1px solid var(--studio-border, #39352C);
+    margin-bottom: 1.25rem;
+}
+.fox-studio-total-amount {
+    font-family: var(--font-display);
+    font-size: 2.1rem;
+    color: var(--studio-accent, #B69A61);
+}
+
+.fox-studio-cta-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.fox-studio-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+@media (max-width: 1024px) {
+    .fox-studio-workspace {
+        grid-template-columns: 1fr;
+    }
+    .fox-studio-panel {
+        position: static;
+    }
+}
+@media (max-width: 600px) {
+    .fox-garment-slide { flex: 0 0 160px; }
+    .fox-garment-frame { max-height: 195px; }
+    .fox-track-scroller { padding: 0.25rem 1.75rem; }
+}
