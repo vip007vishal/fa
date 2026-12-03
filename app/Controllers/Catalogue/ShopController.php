@@ -102,6 +102,8 @@ class ShopController extends BaseStoreController
             'sizes'      => $sizes,
             'filters'    => $filters,
             'showStudio' => $showStudio,
+            'studioHero' => $showStudio && $studioData !== null,
+            'loadCatalogue' => true,
             'loadStudio' => $showStudio && $studioData !== null,
             'studioData' => $studioData,
         ]));

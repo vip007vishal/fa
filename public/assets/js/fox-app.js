@@ -60,7 +60,15 @@
 
     function renderMiniCart(cart) {
         if (!cart) return;
-        $('#fox-cart-count, #fox-drawer-cart-count').text(cart.item_count || 0);
+        var count = Number(cart.item_count) || 0;
+        var badge = document.getElementById('fox-cart-count');
+        if (badge && Number(badge.textContent) !== count) {
+            badge.classList.remove('is-bumped');
+            void badge.offsetWidth;                  // restart the animation
+            badge.classList.add('is-bumped');
+        }
+        $('#fox-cart-count, #fox-drawer-cart-count').text(count);
+        $('.fox-header [data-open-cart]').attr('aria-label', 'Shopping bag, ' + count + (count === 1 ? ' item' : ' items'));
         $('#fox-mini-cart-subtotal').text(window.FoxApp.formatPrice(cart.subtotal || 0));
 
         var $body = $('#fox-mini-cart-items');
@@ -95,7 +103,7 @@
     }
 
     function closeDrawers() {
-        $('.fox-drawer, .fox-drawer-backdrop, #fox-search-overlay').removeClass('is-open');
+        $('.fox-drawer, .fox-drawer-backdrop').removeClass('is-open');
         $('body').css('overflow', '');
     }
     function openLayer(selector) {
@@ -186,11 +194,29 @@
 
         $(document).on('click', '[data-open-cart]', function (e) { e.preventDefault(); window.FoxApp.openCartDrawer(); });
         $(document).on('click', '[data-open-mobile-nav]', function () { openLayer('#fox-drawer-backdrop, #fox-mobile-drawer'); });
-        $(document).on('click', '[data-open-search]', function (e) {
+        // The search icon leads to the catalogue's own search field.
+        var searchField = document.getElementById('catalogue-search');
+        var catalogue = document.getElementById('catalogue');
+        var onShop = !!(searchField && catalogue && catalogue.dataset.mode === 'shop');   // the page opened as /shop
+        function goToSearch(smooth) {
+            var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            searchField.focus({ preventScroll: true });
+            searchField.scrollIntoView({ behavior: smooth && !reduced ? 'smooth' : 'auto', block: 'start' });
+        }
+        $(document).on('click', '[data-search-link]', function (e) {
+            if (!onShop || e.metaKey || e.ctrlKey || e.shiftKey) return;   // elsewhere: follow the link
             e.preventDefault();
-            openLayer('#fox-search-overlay');
-            setTimeout(function () { $('#fox-search-input').trigger('focus'); }, 120);
+            closeDrawers();
+            goToSearch(true);
         });
+        if (searchField) {
+            var arrive = function () { if (location.hash === '#catalogue-search') goToSearch(false); };
+            window.addEventListener('hashchange', arrive);
+            arrive();
+            // images and fonts can move things after DOM ready
+            window.addEventListener('load', arrive);
+        }
+
         $(document).on('click', '[data-close-drawers], #fox-drawer-backdrop', closeDrawers);
         $(document).on('keydown', function (e) {
             if (e.key === 'Escape') {
@@ -240,30 +266,6 @@
                 return;
             }
             window.FoxApp.addToBag(variant, $(this));
-        });
-
-        // Live search
-        var searchTimer = null;
-        $('#fox-search-input').on('input', function () {
-            var q = $.trim($(this).val());
-            clearTimeout(searchTimer);
-            var $res = $('#fox-search-results');
-            if (q.length < 2) {
-                $res.empty();
-                return;
-            }
-            searchTimer = setTimeout(function () {
-                $.get('/api/search', { q: q }).done(function (res) {
-                    if (!res.success || !res.data.products.length) {
-                        $res.html('<p class="fox-empty">Nothing found for “' + esc(q) + '”.</p>');
-                        return;
-                    }
-                    $res.html('<div class="fox-search-grid">' + res.data.products.map(function (p) {
-                        return '<a href="/product/' + esc(p.slug) + '"><img src="' + esc(p.image_path) + '" alt="">'
-                            + '<span>' + esc(p.name) + '</span><small>' + window.FoxApp.formatPrice(p.effective_price) + '</small></a>';
-                    }).join('') + '</div>');
-                });
-            }, 260);
         });
 
         // Newsletter (footer + homepage)

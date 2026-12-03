@@ -35,7 +35,7 @@ class BaseStoreController extends BaseController
     }
 
     /**
-     * Common view data for header, mega-menu, announcement, and mini-cart.
+     * Common view data for header, mega-menu and mini-cart.
      */
     protected function storeViewData(array $extra = []): array
     {
@@ -47,12 +47,6 @@ class BaseStoreController extends BaseController
             ->orderBy('sort_order', 'ASC')
             ->get()
             ->getResultArray();
-
-        $announcement = $this->db->table('homepage_sections')
-            ->where('section_key', 'announcement')
-            ->where('is_active', 1)
-            ->get()
-            ->getRowArray();
 
         $cart = $this->cartService->getCartSummary($userId, $sessId);
 
@@ -68,7 +62,6 @@ class BaseStoreController extends BaseController
 
         return array_merge([
             'navCategories'      => $categories,
-            'announcementText'   => $announcement['title'] ?? 'COMPLIMENTARY SHIPPING ON ORDERS ABOVE ₹2,999',
             'cartSummary'        => $cart,
             'wishlistProductIds' => $wishlistProductIds,
             'wishlistCount'      => count($wishlistProductIds),

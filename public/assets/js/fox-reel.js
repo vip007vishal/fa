@@ -19,25 +19,26 @@
     function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
     function easeBack(t) { var s = 0.7; return 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2); }
 
-    /** Box and spacing for one row, given the stage size. */
-    function rowLayout(row, W, H) {
+    /**
+     * Box and spacing for one row. `inset` is the room the controls above and below
+     * the garments take, measured from the page, so the pieces use all that is left.
+     */
+    function rowLayout(row, W, H, inset) {
         var phone = W < 640;
-        var short = H < 660;
-        var top = phone ? 100 : (short ? 84 : 92);
-        var bottom = phone ? 132 : 104;
-        var s = Math.max(120, H - top - bottom);
+        var top = inset.top;
+        var s = Math.max(120, H - top - inset.bottom);
         var h, w;
 
         if (row === 'top') {
-            h = s * 0.42; w = Math.min(h * 0.92, W * (phone ? 0.46 : 0.3));
-            return { cy: top + h / 2, w: w, h: h, step: w * (phone ? 1.02 : 1.18) };
+            h = s * 0.425; w = Math.min(h * 0.94, W * (phone ? 0.58 : 0.32));
+            return { cy: top + h / 2, w: w, h: h, step: w * (phone ? 0.94 : 1.18) };
         }
         if (row === 'bottom') {
-            h = s * 0.47; w = Math.min(h * 0.7, W * (phone ? 0.36 : 0.26));
-            return { cy: top + s * 0.385 + h / 2, w: w, h: h, step: w * (phone ? 1.16 : 1.4) };
+            h = s * 0.47; w = Math.min(h * 0.72, W * (phone ? 0.42 : 0.27));
+            return { cy: top + s * 0.385 + h / 2, w: w, h: h, step: w * (phone ? 1.12 : 1.4) };
         }
-        h = s * 0.13; w = Math.min(h * 2.4, W * (phone ? 0.44 : 0.2));
-        return { cy: top + s * 0.855 + h / 2, w: w, h: h, step: w * (phone ? 0.9 : 1.08) };
+        h = s * 0.142; w = Math.min(h * 2.4, W * (phone ? 0.52 : 0.23));
+        return { cy: top + s * 0.855 + h / 2, w: w, h: h, step: w * (phone ? 0.88 : 1.08) };
     }
 
     /** Where a piece sits when it is `offset` steps from the centre. */
@@ -70,6 +71,7 @@
         var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var width = stage.clientWidth;
         var height = stage.clientHeight;
+        var inset = { top: 128, bottom: 76 };
         var frame = 0;
         var last = 0;
         var busy = false;
@@ -101,7 +103,7 @@
             var row = rows[name];
             var n = row.items.length;
             if (!n) return;
-            var layout = rowLayout(name, width, height);
+            var layout = rowLayout(name, width, height, inset);
             var base = name === 'top' ? 200 : (name === 'footwear' ? 100 : 0);
 
             for (var i = 0; i < n; i++) {
@@ -212,7 +214,7 @@
         function onMove(e) {
             if (!pointer || e.pointerId !== pointer.id) return;
             var row = rows[pointer.row];
-            var layout = rowLayout(pointer.row, width, height);
+            var layout = rowLayout(pointer.row, width, height, inset);
             var dx = e.clientX - pointer.x;
             var now = performance.now();
             var delta = -dx / layout.step;
@@ -283,8 +285,12 @@
         function resize() {
             width = stage.clientWidth;
             height = stage.clientHeight;
+            var above = stage.querySelector('.studio-top');
+            var below = stage.querySelector('.studio-dock');
+            if (above && above.offsetHeight) inset.top = above.offsetTop + above.offsetHeight + 8;
+            if (below && below.offsetHeight) inset.bottom = height - below.offsetTop + 8;
             ROWS.forEach(function (name) {
-                var layout = rowLayout(name, width, height);
+                var layout = rowLayout(name, width, height, inset);
                 var hit = rows[name].hit;
                 if (hit) {
                     hit.style.top = (layout.cy - layout.h / 2) + 'px';
@@ -352,6 +358,14 @@
                     row.off = target - direction * (Math.max(8, n) + 3);
                     tween(name, target, 1500 + order * 260, true, order * 140);
                 });
+            },
+            /** Resolve once the piece at `position` is fetched and decoded. */
+            preload: function (name, position) {
+                var el = rows[name].items[position];
+                if (!el) return Promise.resolve();
+                load(el);
+                var img = el.firstElementChild;
+                return img.decode ? img.decode().catch(function () {}) : Promise.resolve();
             },
             arm: function () {
                 stage.dataset.armed = '1';

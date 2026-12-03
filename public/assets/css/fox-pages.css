@@ -70,7 +70,8 @@
 .track-form { margin-bottom: 2rem; }
 
 /* ---------- catalogue ---------- */
-.catalogue { scroll-margin-top: var(--header-h); }
+.catalogue { scroll-margin-top: var(--header-h); min-height: 80svh; }
+#catalogue-search { scroll-margin-top: calc(var(--header-h) + 28px); }
 .cat-tabs { display: flex; gap: 1.8rem; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
 .cat-tabs a { white-space: nowrap; padding: .7rem 0; font-size: .88rem; border-bottom: 2px solid transparent; }
 .cat-tabs a:hover, .cat-tabs a.is-active { border-bottom-color: var(--ink); }
@@ -80,6 +81,21 @@
 .filters-check { display: flex; align-items: center; gap: .45rem; cursor: pointer; }
 .filters-check input { accent-color: var(--ink); }
 .filters-sort { margin-left: auto; }
+
+/* results: only this block shows that something is loading */
+.results { position: relative; }
+.results-bar { position: absolute; left: 0; right: 0; top: -14px; height: 2px; overflow: hidden; opacity: 0; }
+.results-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 34%; background: var(--ink); animation: catBar 1s var(--ease) infinite; animation-play-state: paused; }
+@keyframes catBar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.results .fox-grid { transition: opacity .25s; }
+.results.is-loading .results-bar { opacity: 1; }
+.results.is-loading .results-bar::after { animation-play-state: running; }
+.results.is-loading .fox-grid { opacity: .45; pointer-events: none; }
+.results.is-loading .fox-card-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(250, 249, 245, .85) 50%, transparent 70%); animation: catShimmer 1.1s linear infinite; }
+@keyframes catShimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.results .fox-grid.is-fresh { animation: catFresh .45s var(--ease); }
+@keyframes catFresh { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#fox-catalogue-error button { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---------- product page ---------- */
 .page-pdp { padding-top: 1.2rem; }
@@ -115,7 +131,7 @@
 .pdp-more .display { font-size: clamp(2rem, 3.6vw, 3.2rem); margin-bottom: 1.6rem; }
 
 /* ---------- account ---------- */
-.page.auth { display: grid; grid-template-columns: 1fr 1fr; padding: 0; min-height: calc(100svh - var(--header-h) - var(--announce-h)); }
+.page.auth { display: grid; grid-template-columns: 1fr 1fr; padding: 0; min-height: calc(100svh - var(--header-h)); }
 .auth figure { position: relative; background: var(--stone); }
 .auth figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% center; }
 .auth-form { align-self: center; justify-self: center; width: min(440px, 100%); padding: 3rem var(--gutter); }

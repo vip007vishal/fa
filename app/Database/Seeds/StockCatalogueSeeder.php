@@ -377,15 +377,15 @@ class StockCatalogueSeeder extends Seeder
             'hero' => ['STYLE HAS ITS OWN PRESENCE.', [
                 'eyebrow' => 'The new collection', 'title' => 'Wear your own story',
                 'body_text' => 'Quiet tailoring, soft knitwear and pieces that move between your days without asking for attention.',
-                'cta_primary_text' => 'Shop the collection', 'cta_primary_url' => '/shop#catalogue',
-                'cta_secondary_text' => 'Build a look', 'cta_secondary_url' => '#fox-style-studio',
-                'image_desktop' => '/assets/images/homepage/collection-intro.jpg', 'image_mobile' => '/assets/images/homepage/collection-intro.jpg',
+                'cta_primary_text' => 'Explore the collection', 'cta_primary_url' => '/shop',
+                'cta_secondary_text' => 'Discover your style', 'cta_secondary_url' => '#fox-style-studio',
+                'image_desktop' => '/assets/images/homepage/hero-editorial.jpg', 'image_mobile' => '/assets/images/homepage/collection-intro.jpg',
             ]],
             'editorial_intro' => ['THE NEW EXPRESSION OF EVERYDAY STYLE.', [
                 'eyebrow' => 'The collection', 'title' => 'A different kind of everyday',
                 'body_text' => 'Clean lines, honest texture and a palette that lets each piece speak. Made to be worn together, and just as well apart.',
                 'cta_primary_text' => 'Explore the collections', 'cta_primary_url' => '/collections',
-                'image_desktop' => '/assets/images/homepage/hero-editorial.jpg',
+                'image_desktop' => '/assets/images/homepage/collection-intro.jpg',
             ]],
             'style_studio_intro' => ['THE PERFECT LOOK, REFINED.', [
                 'eyebrow' => 'FOX Style Studio', 'title' => 'Three pieces, your way',

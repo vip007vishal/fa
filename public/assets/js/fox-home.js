@@ -16,18 +16,20 @@
         }
     });
 
-    var hero = document.querySelector('.hero');
-    if (!hero || reduced) return;
-
-    var layers = hero.querySelectorAll('[data-parallax]');
+    // Gentle parallax: each layer drifts relative to how far its block is through the viewport.
+    var layers = document.querySelectorAll('[data-parallax]');
+    if (reduced || !layers.length) return;
     var queued = false;
 
     function update() {
         queued = false;
-        var y = window.scrollY;
-        if (y > hero.offsetHeight * 1.2) return;
+        var view = window.innerHeight;
         layers.forEach(function (el) {
-            el.style.setProperty('--shift', (y * parseFloat(el.dataset.parallax)).toFixed(1) + 'px');
+            var box = el.parentElement.getBoundingClientRect();
+            if (box.bottom < 0 || box.top > view) return;
+            var inHero = el.closest('.hero');
+            var travelled = inHero ? window.scrollY : (box.top + box.height / 2 - view / 2);
+            el.style.setProperty('--shift', (travelled * parseFloat(el.dataset.parallax)).toFixed(1) + 'px');
         });
     }
 
@@ -37,4 +39,5 @@
             requestAnimationFrame(update);
         }
     }, { passive: true });
+    update();
 })();

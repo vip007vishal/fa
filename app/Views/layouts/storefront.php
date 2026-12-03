@@ -13,21 +13,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/fox-design.css?v=2">
+    <link rel="stylesheet" href="/assets/css/fox-design.css?v=3">
     <?php if (($bodyClass ?? '') === 'is-home'): ?>
-        <link rel="preload" as="image" href="<?= esc($sections['hero']['image_desktop'] ?? '/assets/images/homepage/collection-intro.jpg') ?>">
-        <link rel="stylesheet" href="/assets/css/fox-home.css?v=2">
+        <?php $heroDesktop = $sections['hero']['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg'; ?>
+        <?php $heroMobile = $sections['hero']['image_mobile'] ?: $heroDesktop; ?>
+        <link rel="preload" as="image" href="<?= esc($heroDesktop, 'attr') ?>" media="(min-width: 701px) and (orientation: landscape), (min-width: 1101px)">
+        <link rel="preload" as="image" href="<?= esc($heroMobile, 'attr') ?>" media="(max-width: 700px), (max-width: 1100px) and (orientation: portrait)">
+        <link rel="stylesheet" href="/assets/css/fox-home.css?v=3">
     <?php else: ?>
-        <link rel="stylesheet" href="/assets/css/fox-pages.css?v=2">
+        <link rel="stylesheet" href="/assets/css/fox-pages.css?v=3">
     <?php endif; ?>
     <?php if (! empty($loadStudio)): ?>
-        <link rel="stylesheet" href="/assets/css/fox-studio.css?v=2">
+        <link rel="stylesheet" href="/assets/css/fox-studio.css?v=3">
     <?php endif; ?>
 </head>
-<body class="<?= esc($bodyClass ?? '', 'attr') ?>">
+<body class="<?= esc(trim(($bodyClass ?? '') . (! empty($studioHero) ? ' has-studio-hero' : '')), 'attr') ?>">
 <a class="fox-skip" href="#fox-main">Skip to content</a>
-
-<div class="fox-announcement"><?= esc($announcementText ?? 'Complimentary shipping on orders above ₹2,999') ?></div>
 
 <?php $path = trim(service('uri')->getPath(), '/'); ?>
 <header id="fox-header" class="fox-header">
@@ -46,19 +47,21 @@
             <?php endforeach; ?>
         </nav>
 
+        <?php $bagCount = (int) ($cartSummary['item_count'] ?? 0); ?>
         <div class="fox-header-actions">
-            <button type="button" class="fox-icon-btn" data-open-search aria-label="Search">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-            </button>
+            <a href="/shop#catalogue-search" class="fox-icon-btn" data-search-link aria-label="Search the catalogue">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            </a>
             <a href="<?= $customerUser ? '/account' : '/account/login' ?>" class="fox-icon-btn fox-hide-sm" aria-label="Account">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
             </a>
             <a href="/wishlist" class="fox-icon-btn" aria-label="Wishlist">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 20s-8-4.9-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 6.1-8 11-8 11Z"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-8-4.9-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 6.1-8 11-8 11Z"/></svg>
                 <span id="fox-wishlist-count" class="fox-badge-count"><?= (int) ($wishlistCount ?? 0) ?></span>
             </a>
-            <button type="button" class="fox-bag-btn" data-open-cart aria-label="Shopping bag">
-                <span>Bag</span><span id="fox-cart-count" class="fox-bag-count"><?= (int) ($cartSummary['item_count'] ?? 0) ?></span>
+            <button type="button" class="fox-icon-btn" data-open-cart aria-label="Shopping bag, <?= $bagCount ?> <?= $bagCount === 1 ? 'item' : 'items' ?>">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 12.5H6L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>
+                <span id="fox-cart-count" class="fox-badge-count"><?= $bagCount ?></span>
             </button>
         </div>
     </div>
@@ -189,27 +192,19 @@
     </div>
 </aside>
 
-<div id="fox-search-overlay" class="fox-search-overlay" role="dialog" aria-label="Search the catalogue">
-    <div class="container">
-        <div class="fox-search-head">
-            <span class="fox-label">Search</span>
-            <button type="button" class="fox-close" data-close-drawers aria-label="Close">&times;</button>
-        </div>
-        <input type="search" id="fox-search-input" class="fox-search-input" placeholder="Blazer, trousers, loafers…" aria-label="Search products">
-        <div id="fox-search-results"></div>
-    </div>
-</div>
-
 <dialog id="fox-quickview" class="fox-quickview" aria-label="Quick view"></dialog>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-<script src="/assets/js/fox-app.js?v=2"></script>
+<script src="/assets/js/fox-app.js?v=3"></script>
 <?php if (($bodyClass ?? '') === 'is-home'): ?>
-    <script src="/assets/js/fox-home.js?v=2"></script>
+    <script src="/assets/js/fox-home.js?v=3"></script>
+<?php endif; ?>
+<?php if (! empty($loadCatalogue)): ?>
+    <script src="/assets/js/fox-catalogue.js?v=3"></script>
 <?php endif; ?>
 <?php if (! empty($loadStudio)): ?>
-    <script src="/assets/js/fox-reel.js?v=2"></script>
-    <script src="/assets/js/fox-studio.js?v=2"></script>
+    <script src="/assets/js/fox-reel.js?v=3"></script>
+    <script src="/assets/js/fox-studio.js?v=3"></script>
 <?php endif; ?>
 </body>
 </html>

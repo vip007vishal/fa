@@ -9,49 +9,44 @@ $shopLook  = $sections['shop_the_look'] ?? [];
 $story     = $sections['brand_story'] ?? [];
 $card      = static fn (array $product) => view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds], ['saveData' => false]);
 
-// Headline: the last word is set in italic.
-$words = explode(' ', trim($hero['title'] ?? 'Wear your own story'));
-$last  = array_pop($words);
-$lead  = array_chunk($words, max(1, (int) ceil(count($words) / 2)));
+// Headline: two lines, the second set in italic. Each word enters on its own.
+$words     = preg_split('/\s+/', trim($hero['title'] ?? 'Wear your own story'));
+$lines     = array_chunk($words, max(1, (int) ceil(count($words) / 2)));
+$heroImage = $hero['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg';
+$heroSmall = ($hero['image_mobile'] ?? '') ?: $heroImage;
+$delay     = 0;
 ?>
 
-<!-- HERO -->
+<!-- HERO: campaign cover -->
 <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-rail is-left" aria-hidden="true">
-        <span>FOX Apparels</span><i></i><span><?= esc($hero['eyebrow'] ?? 'The new collection') ?></span><i></i><span>N&ordm; 04</span>
+    <div class="hero-media">
+        <picture data-parallax="0.18">
+            <source media="(max-width: 700px), (max-width: 1100px) and (orientation: portrait)" srcset="<?= esc($heroSmall, 'attr') ?>">
+            <img src="<?= esc($heroImage) ?>" alt="FOX APPARELS campaign: <?= esc($hero['eyebrow'] ?? 'the new collection') ?>" fetchpriority="high">
+        </picture>
     </div>
 
-    <div class="hero-copy">
-        <p class="hero-kicker"><?= esc($hero['eyebrow'] ?? 'The new collection') ?> <span>Autumn / Winter <?= date('y') ?></span></p>
+    <div class="hero-content">
+        <p class="hero-meta"><span><?= esc($hero['eyebrow'] ?? 'The new collection') ?></span><span>Autumn / Winter <?= date('y') ?></span></p>
 
-        <h1 id="hero-title" class="hero-title">
-            <?php foreach ($lead as $i => $line): ?>
-                <span class="hero-line is-<?= $i + 1 ?>"><span><?= esc(implode(' ', $line)) ?></span></span>
+        <h1 id="hero-title" class="hero-title" aria-label="<?= esc(implode(' ', $words), 'attr') ?>">
+            <?php foreach ($lines as $i => $line): ?>
+                <span class="hero-line<?= $i > 0 ? ' is-italic' : '' ?>" aria-hidden="true">
+                    <?php foreach ($line as $word): ?><span class="hero-word" style="--d: <?= $delay++ ?>"><span><?= esc($word) ?></span></span> <?php endforeach; ?>
+                </span>
             <?php endforeach; ?>
-            <span class="hero-line is-last"><span><em><?= esc($last) ?></em></span></span>
         </h1>
 
-        <figure class="hero-inset" data-parallax="-0.05">
-            <img src="/assets/images/homepage/hero-editorial.jpg" alt="A man in a black shirt and pleated trousers" decoding="async">
-            <figcaption>After dark<br><a href="/collections/obsidian-edit">The Obsidian Edit</a></figcaption>
-        </figure>
+        <div class="hero-foot">
+            <p><?= esc($hero['body_text'] ?? 'Quiet tailoring, soft knitwear and pieces that move between your days.') ?></p>
+            <div class="hero-actions">
+                <a class="hero-cta" href="<?= esc($hero['cta_primary_url'] ?? '/shop') ?>"><?= esc($hero['cta_primary_text'] ?? 'Explore the collection') ?> <i aria-hidden="true">&rarr;</i></a>
+                <a class="hero-text-cta" href="<?= esc($hero['cta_secondary_url'] ?? '#fox-style-studio') ?>"><?= esc($hero['cta_secondary_text'] ?? 'Discover your style') ?></a>
+            </div>
+        </div>
     </div>
 
-    <figure class="hero-photo">
-        <img src="<?= esc($hero['image_desktop'] ?? '/assets/images/homepage/collection-intro.jpg') ?>" alt="A woman in an ivory overshirt and dark tailored trousers against a travertine wall" fetchpriority="high" data-parallax="0.08">
-        <figcaption>Look 01 &mdash; Ivory overshirt, pleated trouser</figcaption>
-    </figure>
-
-    <div class="hero-rail is-right">
-        <span aria-hidden="true">Made to be yours</span>
-        <a href="#collection" class="hero-scroll"><span>Scroll</span><i></i></a>
-    </div>
-
-    <div class="hero-base">
-        <p><?= esc($hero['body_text'] ?? 'Quiet tailoring, soft knitwear and pieces that move between your days.') ?></p>
-        <a class="fox-link" href="<?= esc($hero['cta_primary_url'] ?? '/shop#catalogue') ?>"><?= esc($hero['cta_primary_text'] ?? 'Shop the collection') ?></a>
-        <a class="fox-link" href="<?= esc($hero['cta_secondary_url'] ?? '#fox-style-studio') ?>"><?= esc($hero['cta_secondary_text'] ?? 'Build a look') ?></a>
-    </div>
+    <a href="#collection" class="hero-scroll"><span>Scroll</span><i aria-hidden="true"></i></a>
 </section>
 
 <!-- MARQUEE -->
@@ -70,7 +65,7 @@ $lead  = array_chunk($words, max(1, (int) ceil(count($words) / 2)));
 <!-- COLLECTION INTRODUCTION -->
 <section id="collection" class="intro">
     <div class="intro-photo" data-reveal="clip">
-        <img src="<?= esc($editorial['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg') ?>" alt="FOX APPARELS evening tailoring" loading="lazy">
+        <img src="<?= esc($editorial['image_desktop'] ?? '/assets/images/homepage/collection-intro.jpg') ?>" alt="FOX APPARELS: <?= esc($editorial['title'] ?? 'the collection', 'attr') ?>" loading="lazy" data-parallax="-0.06">
     </div>
     <div class="intro-copy" data-reveal>
         <p class="fox-label"><?= esc($editorial['eyebrow'] ?? 'The collection') ?></p>
@@ -125,7 +120,7 @@ $lead  = array_chunk($words, max(1, (int) ceil(count($words) / 2)));
     <h2 class="display"><?= esc($studioSec['title'] ?? 'Three pieces, your way') ?></h2>
     <p><?= esc($studioSec['body_text'] ?? '') ?></p>
 </section>
-<?= view('style-studio/widget', ['studioData' => $studioData, 'isLoggedIn' => (bool) $customerUser]) ?>
+<?= view('style-studio/widget', ['studioData' => $studioData, 'isLoggedIn' => (bool) $customerUser, 'context' => 'home']) ?>
 
 <!-- SHOP BY CATEGORY: expanding panels -->
 <section class="section">

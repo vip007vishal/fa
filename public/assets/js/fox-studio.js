@@ -40,6 +40,7 @@
             title: null,
             touched: false,
             pending: false,
+            adding: false,
             inView: false,
             idleSince: Date.now()
         };
@@ -165,24 +166,25 @@
 
             // Beside the centred piece; pinned to the right edge on phones.
             var width = stage.clientWidth;
-            if (width >= 640) {
+            if (window.innerWidth > 640) {
                 var boxW = parseFloat(stage.style.getPropertyValue('--' + slot + '-w')) || 160;
-                var left = Math.min(width / 2 + boxW * (slot === 'footwear' ? 0.5 : 0.52) + 8, width - tag.offsetWidth - 12);
+                var left = Math.min(width / 2 + boxW * (slot === 'footwear' ? 0.5 : 0.52) + 8, width - tag.offsetWidth - 70);
                 tag.style.left = left + 'px';
                 tag.style.right = 'auto';
             } else {
                 tag.style.left = 'auto';
-                tag.style.right = '10px';
+                tag.style.right = '6px';
             }
             tag.classList.add('is-on');
         }
 
         // ---------- backdrop ----------
-        // Mirrors StyleStudioService::evaluateTheme().
-        function autoTheme() {
+        // Mirrors StyleStudioService::evaluateTheme(). `indices` is the outfit to judge,
+        // which during a shuffle is the one the rows are about to land on.
+        function autoTheme(indices) {
             var dark = 0, light = 0, black = 0, strong = 0;
             SLOTS.forEach(function (s) {
-                var it = item(s);
+                var it = slots[s][indices[s]];
                 if (it.lightness === 'dark') dark++;
                 if (it.lightness === 'light') light++;
                 if (it.lightness === 'dark' && ['black', 'navy'].indexOf(it.colour_family) > -1) black++;
@@ -199,8 +201,10 @@
             return themes.find(function (t) { return t.slug === slug; }) || themes[0];
         }
 
+        var appliedTheme = null;
         function applyTheme(theme) {
-            if (!theme) return;
+            if (!theme || theme.id === appliedTheme) return;
+            appliedTheme = theme.id;
             var vars = {
                 '--st-bg': theme.bg_hex, '--st-surface': theme.surface_hex, '--st-text': theme.text_primary_hex,
                 '--st-text-2': theme.text_secondary_hex, '--st-accent': theme.accent_hex, '--st-line': theme.border_hex,
@@ -211,9 +215,10 @@
             $studio.find('[data-word]').removeClass('is-on').filter('[data-word="' + theme.id + '"]').addClass('is-on');
         }
 
-        function applyAutoTheme() {
+        // A manually chosen backdrop always wins over the outfit.
+        function applyAutoTheme(indices) {
             var manual = themes.find(function (t) { return Number(t.id) === state.manualTheme; });
-            applyTheme(manual || autoTheme());
+            applyTheme(manual || autoTheme(indices || state.index));
         }
 
         // ---------- audience ----------
@@ -253,20 +258,34 @@
         }
 
         function setLock(slot, locked) {
+            var verb = (locked ? 'Unlock ' : 'Lock ') + slot;
             state.locks[slot] = locked;
             reel.setLocked(slot, locked);
-            var $b = $studio.find('[data-lock="' + slot + '"]');
-            $b.attr({ 'aria-pressed': locked ? 'true' : 'false', 'aria-label': (locked ? 'Unlock ' : 'Lock ') + slot });
+            $studio.find('[data-lock="' + slot + '"]').attr({ 'aria-pressed': locked ? 'true' : 'false', 'aria-label': verb, title: verb });
             $studio.find('[data-ctl="' + slot + '"]').toggleClass('is-locked', locked);
-            $studio.find('[data-ctl="' + slot + '"] [data-step], [data-ctl="' + slot + '"] [data-shuffle]').prop('disabled', locked);
+            $studio.find('[data-ctl="' + slot + '"] [data-shuffle]').prop('disabled', locked);
             renderTag(slot);
         }
 
         // ---------- shuffle ----------
+        // Backdrop and reels start in the same frame. The destination images are decoded
+        // first, but never waited on for long.
         function spinRows(indices, targets) {
-            targets.forEach(function (slot, order) {
+            var moves = [];
+            var outfit = { top: state.index.top, bottom: state.index.bottom, footwear: state.index.footwear };
+            targets.forEach(function (slot) {
                 var position = state.visible[slot].indexOf(indices[slot]);
-                if (position > -1) reel.spinTo(slot, position, order);
+                if (position === -1) return;
+                outfit[slot] = indices[slot];
+                moves.push({ slot: slot, position: position });
+            });
+
+            var ready = Promise.all(moves.map(function (m) { return reel.preload(m.slot, m.position); }));
+            var patience = new Promise(function (resolve) { setTimeout(resolve, 220); });
+
+            return Promise.race([ready, patience]).then(function () {
+                applyAutoTheme(outfit);
+                moves.forEach(function (m, order) { reel.spinTo(m.slot, m.position, order); });
             });
         }
 
@@ -278,6 +297,10 @@
             }
             state.pending = true;
             $studio.addClass('is-shuffling');
+            function done() {
+                state.pending = false;
+                $studio.removeClass('is-shuffling');
+            }
 
             $.ajax({
                 url: '/api/studio/shuffle',
@@ -294,18 +317,18 @@
             }).done(function (res) {
                 if (!res.success) {
                     window.FoxApp.toast(res.message || 'Could not shuffle.', true);
+                    done();
                     return;
                 }
                 state.recent.unshift(res.data.combo_key);
                 state.recent = state.recent.slice(0, 6);
+                // locks may have changed while the request was in flight
                 spinRows(res.data.indices, SLOTS.filter(function (s) {
                     return !state.locks[s] && (!targetSlot || targetSlot === s);
-                }));
+                })).then(done, done);
             }).fail(function (xhr) {
                 window.FoxApp.toast((xhr.responseJSON && xhr.responseJSON.message) || 'Could not shuffle. Please reload the page.', true);
-            }).always(function () {
-                state.pending = false;
-                $studio.removeClass('is-shuffling');
+                done();
             });
         }
 
@@ -323,31 +346,41 @@
         }
 
         // ---------- bag & saved looks ----------
+        function setAdding(adding) {
+            state.adding = adding;
+            $studio.find('[data-add-look]').prop('disabled', adding).attr('aria-busy', adding ? 'true' : 'false');
+            $studio.find('.studio-cart').toggleClass('is-loading', adding).removeClass('is-done');
+            $studio.find('.studio-add').text(adding ? 'Adding…' : 'Add the look');
+        }
+
         function addLook() {
+            if (state.adding) return;
             var missing = SLOTS.filter(function (s) { return !state.variant[s]; });
             if (missing.length) {
                 window.FoxApp.toast(item(missing[0]).product_name + ' is sold out. Choose another ' + missing[0] + '.', true);
                 return;
             }
-            var $buttons = $studio.find('[data-add-look]').prop('disabled', true).text('Adding…');
+            var sizes = SLOTS.map(function (s) { return variantOf(s).size_name; }).join(' · ');
+            setAdding(true);
             $.ajax({
                 url: '/api/studio/add-look',
                 type: 'POST',
                 contentType: 'application/json',
                 data: JSON.stringify({ variant_ids: SLOTS.map(function (s) { return state.variant[s]; }) })
             }).done(function (res) {
+                setAdding(false);
                 if (!res.success) {
                     window.FoxApp.toast(res.message || 'Could not add the look.', true);
                     return;
                 }
+                $studio.find('.studio-cart').addClass('is-done');
                 closeSummary();
                 window.FoxApp.renderMiniCart(res.data.cart);
                 window.FoxApp.openCartDrawer();
-                window.FoxApp.toast('Three pieces added to your bag.');
+                window.FoxApp.toast('Three pieces added, sizes ' + sizes + '.');
             }).fail(function (xhr) {
+                setAdding(false);
                 window.FoxApp.toast((xhr.responseJSON && xhr.responseJSON.message) || 'Could not add the look.', true);
-            }).always(function () {
-                $buttons.prop('disabled', false).text('Add the look');
             });
         }
 
@@ -389,10 +422,6 @@
         }
 
         // ---------- events ----------
-        $studio.on('click', '[data-step]', function () {
-            touch();
-            reel.step($(this).closest('[data-ctl]').data('ctl'), Number(this.dataset.step));
-        });
         $studio.on('click', '[data-shuffle]', function () {
             touch();
             shuffle(this.dataset.shuffle || null);
@@ -419,6 +448,7 @@
             state.sizePref.footwear = null;
             state.variant.footwear = null;
             mountRows();
+            applyAutoTheme();
             reel.intro();
         });
         $studio.on('change', '[data-mood]', function () {
@@ -449,6 +479,7 @@
                     show(slot, idx);
                 }
             });
+            applyAutoTheme();
             studio.scrollIntoView({ behavior: 'smooth' });
         });
 
