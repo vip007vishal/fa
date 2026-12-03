@@ -79,15 +79,38 @@ class BaseStoreController extends BaseController
 
         $categories = $this->db->table('categories')
             ->where('is_active', 1)
+            ->where('show_in_menu', 1)
             ->orderBy('sort_order', 'ASC')
+            ->orderBy('id', 'ASC')
             ->get()
             ->getResultArray();
+
+        $slotLabels = [
+            'top'      => 'Tops',
+            'bottom'   => 'Bottoms',
+            'footwear' => 'Footwear',
+            'more'     => 'More categories',
+        ];
+        $grouped = ['top' => [], 'bottom' => [], 'footwear' => [], 'more' => []];
+        foreach ($categories as $cat) {
+            $slot = in_array($cat['studio_slot'] ?? '', ['top', 'bottom', 'footwear'], true)
+                ? $cat['studio_slot']
+                : 'more';
+            $grouped[$slot][] = $cat;
+        }
+        $navCategoryGroups = [];
+        foreach ($slotLabels as $slot => $label) {
+            if (! empty($grouped[$slot])) {
+                $navCategoryGroups[] = ['label' => $label, 'items' => $grouped[$slot]];
+            }
+        }
 
         $cart               = $this->cartService->getCartSummary($userId, $sessId);
         $wishlistProductIds = $this->wishlistService->getProductIds($userId, $sessId);
 
         return array_merge([
             'navCategories'      => $categories,
+            'navCategoryGroups'  => $navCategoryGroups,
             'cartSummary'        => $cart,
             'wishlistProductIds' => $wishlistProductIds,
             'wishlistCount'      => count($wishlistProductIds),

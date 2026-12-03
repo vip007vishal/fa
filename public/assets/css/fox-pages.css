@@ -285,6 +285,9 @@
 .auth figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% center; }
 .auth-form { align-self: center; justify-self: center; width: min(440px, 100%); padding: 3rem var(--gutter); }
 .auth-form .form-grid { margin: 1.5rem 0; }
+.auth-admin-portal { margin-top: 1.75rem; padding-top: 1.15rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .82rem; color: var(--ash-text); }
+.auth-admin-portal a { color: var(--espresso, #30221D); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.auth-admin-portal a:hover { color: var(--ink); }
 .saved-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
 .saved-look { display: flex; flex-direction: column; background: var(--ivory-soft); padding: 1rem; }
 .saved-look-stack { display: grid; grid-template-rows: 106px 120px 44px; margin-bottom: .8rem; }

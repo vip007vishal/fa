@@ -105,6 +105,35 @@ class WishlistService
     }
 
     /**
+     * Explicitly remove a product from the active wishlist (ownership-validated).
+     */
+    public function remove(?int $userId, string $sessionId, int $productId): array
+    {
+        $wl = $this->getWishlist($userId, $sessionId);
+        if (! $wl) {
+            return [
+                'removed' => false,
+                'count'   => 0,
+                'message' => 'Wishlist is already empty.',
+            ];
+        }
+
+        $wlId = (int) $wl['id'];
+        $this->db->table('wishlist_items')
+            ->where('wishlist_id', $wlId)
+            ->where('product_id', $productId)
+            ->delete();
+
+        $count = $this->db->table('wishlist_items')->where('wishlist_id', $wlId)->countAllResults();
+
+        return [
+            'removed' => true,
+            'count'   => $count,
+            'message' => 'Removed from wishlist.',
+        ];
+    }
+
+    /**
      * Transactionally merge an anonymous guest wishlist into a customer's wishlist.
      */
     public function mergeGuestIntoCustomer(string $guestSessionId, int $userId): void

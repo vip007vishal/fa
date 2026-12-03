@@ -55,6 +55,16 @@ class CartController extends BaseStoreController
         return fox_json($res['success'], $res['message'], $res['success'] ? ['cart' => $res['cart']] : [], [], $res['success'] ? 200 : 422);
     }
 
+    public function ajaxRemove()
+    {
+        $itemId = (int) $this->request->getPost('item_id');
+        if ($itemId <= 0) {
+            return fox_json(false, 'Invalid cart item.', [], [], 422);
+        }
+        $res = $this->cartService->removeItem($this->getCustomerId(), $this->getSessionKey(), $itemId);
+        return fox_json($res['success'], $res['message'], $res['success'] ? ['cart' => $res['cart']] : [], [], $res['success'] ? 200 : 422);
+    }
+
     public function ajaxApplyCoupon()
     {
         $code = (string) $this->request->getPost('code');
@@ -72,6 +82,21 @@ class CartController extends BaseStoreController
         $res = $this->wishlistService->toggle($this->getCustomerId(), $this->getSessionKey(), $productId);
         return fox_json(true, $res['message'], [
             'in_wishlist' => $res['in_wishlist'],
+            'count'       => $res['count'],
+        ]);
+    }
+
+    public function ajaxWishlistRemove()
+    {
+        $productId = (int) $this->request->getPost('product_id');
+        if ($productId <= 0) {
+            return fox_json(false, 'Invalid product.', [], [], 422);
+        }
+
+        $res = $this->wishlistService->remove($this->getCustomerId(), $this->getSessionKey(), $productId);
+        return fox_json(true, $res['message'], [
+            'in_wishlist' => false,
+            'removed'     => $res['removed'],
             'count'       => $res['count'],
         ]);
     }

@@ -15,6 +15,11 @@
     --gold: #C3AE7D;
     --dark: #222320;
     --black: #111210;
+    --espresso: #30221D;
+    --walnut: #493229;
+    --chestnut: #674837;
+    --saddle: #8A624D;
+    --cognac: #B58A69;
     --line: #DCDAD1;
     --error: #9E2B25;
     --focus: #9C8450;            /* champagne, deepened to read as a ring on ivory */
@@ -88,7 +93,23 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, text
 .fox-header { position: fixed; top: var(--nav-top); left: 0; right: 0; z-index: 900; width: min(1080px, calc(100% - 48px)); margin-inline: auto; border-radius: 99px; background: rgba(250, 249, 245, .78); border: 1px solid rgba(23, 23, 21, .1); box-shadow: 0 6px 22px rgba(23, 23, 21, .08); transition: background-color .4s var(--ease), box-shadow .4s var(--ease); animation: foxDrop .7s var(--ease) both; }
 /* the blur lives on a pseudo element so the mega menu can blur the page too */
 .fox-header::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; backdrop-filter: blur(25px) saturate(1.7); -webkit-backdrop-filter: blur(25px) saturate(1.7); }
-.fox-header.is-scrolled { background: rgba(250, 249, 245, .82); box-shadow: 0 12px 30px rgba(23, 23, 21, .12); }
+body.is-home .fox-header:not(.is-scrolled),
+body.has-fullscreen-arrivals .fox-header:not(.is-scrolled) {
+    background: rgba(23, 18, 15, .32);
+    border-color: rgba(250, 249, 245, .24);
+    color: var(--ivory-soft);
+}
+body.is-home .fox-header:not(.is-scrolled) .fox-nav-link:hover,
+body.has-fullscreen-arrivals .fox-header:not(.is-scrolled) .fox-nav-link:hover,
+body.is-home .fox-header:not(.is-scrolled) .fox-icon-btn:hover,
+body.has-fullscreen-arrivals .fox-header:not(.is-scrolled) .fox-icon-btn:hover {
+    background: rgba(250, 249, 245, .14);
+}
+body.is-home .fox-header:not(.is-scrolled) .fox-badge-count,
+body.has-fullscreen-arrivals .fox-header:not(.is-scrolled) .fox-badge-count {
+    color: var(--ink);
+}
+.fox-header.is-scrolled { background: rgba(250, 249, 245, .94); box-shadow: 0 12px 30px rgba(23, 23, 21, .12); color: var(--ink); }
 @keyframes foxDrop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 body:not(.is-home):not(.has-studio-hero):not(.has-fullscreen-arrivals) main { padding-top: var(--header-h); }
 .is-home .fox-flash, .has-fullscreen-arrivals .fox-flash { padding-top: var(--header-h); }
@@ -110,13 +131,16 @@ body:not(.is-home):not(.has-studio-hero):not(.has-fullscreen-arrivals) main { pa
 @keyframes foxBump { 40% { transform: scale(1.45); } }
 .fox-mobile-toggle { display: none; }
 
-.fox-mega-menu { position: absolute; inset: calc(100% + 10px) 0 auto; background: var(--ivory-soft); border: 1px solid var(--line); border-radius: 26px; box-shadow: 0 22px 50px rgba(23, 23, 21, .12); padding: 1.8rem 0 2rem; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .35s var(--ease), transform .45s var(--ease), visibility .35s; }
-.fox-mega-menu::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; }
-.fox-mega-menu.is-open { opacity: 1; visibility: visible; transform: none; }
-.fox-mega-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+.fox-mega-menu { position: absolute; inset: calc(100% + 10px) 0 auto; z-index: 950; background: var(--ivory-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 26px; box-shadow: 0 22px 50px rgba(23, 23, 21, .14); padding: 1.8rem 0 2rem; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-8px); transition: opacity .3s var(--ease), transform .4s var(--ease), visibility .3s; }
+.fox-mega-menu::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 14px; }
+.fox-mega-menu.is-open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+.fox-mega-menu .fox-label { color: var(--ash-text); }
+.fox-mega-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 2rem; }
 .fox-mega-links { list-style: none; margin: 0; padding: 0; }
-.fox-mega-links a { display: inline-block; padding: .18rem 0; font-family: var(--serif); font-size: 1.45rem; transition: transform .35s var(--ease); }
-.fox-mega-links a:hover { transform: translateX(6px); }
+.fox-mega-links a,
+.fox-mega-links a:visited { display: inline-block; padding: .2rem 0; font-family: var(--serif); font-size: 1.45rem; color: var(--ink); transition: transform .35s var(--ease), color .2s; }
+.fox-mega-links a:hover,
+.fox-mega-links a:focus-visible { color: var(--espresso); transform: translateX(6px); }
 
 .fox-flash { padding: .8rem 1.5rem; text-align: center; font-size: .86rem; background: var(--champagne); }
 .fox-flash.is-error { background: var(--error); color: #fff; }
@@ -145,6 +169,9 @@ body:not(.is-home):not(.has-studio-hero):not(.has-fullscreen-arrivals) main { pa
 .fox-mini-item a { display: block; font-weight: 600; font-size: .88rem; line-height: 1.35; }
 .fox-mini-item small { display: block; color: var(--ash-text); font-size: .75rem; margin: .2rem 0; }
 .fox-mini-item small.is-error { color: var(--error); }
+.fox-mini-item .fox-line { margin-top: .45rem; }
+.fox-mini-remove { font-size: .72rem; color: var(--ash-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fox-mini-remove:hover { color: var(--error); }
 .fox-qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 2px; }
 .fox-qty button { width: 32px; height: 30px; }
 .fox-qty b { min-width: 24px; text-align: center; font-size: .82rem; font-weight: 600; }

@@ -357,12 +357,146 @@ class ProductAdminController extends BaseController
 
     public function categories(): string
     {
-        $categories = $this->db()->table('categories')->orderBy('sort_order', 'ASC')->get()->getResultArray();
+        $categories = $this->db()->table('categories c')
+            ->select('c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.deleted_at IS NULL) AS product_count', false)
+            ->orderBy('c.sort_order', 'ASC')
+            ->orderBy('c.id', 'ASC')
+            ->get()
+            ->getResultArray();
 
         return view('admin/products/categories', [
             'pageTitle'  => 'Categories — FOX APPARELS Admin',
             'activeNav'  => 'categories',
             'categories' => $categories,
         ]);
+    }
+
+    public function storeCategory()
+    {
+        $name = trim((string) $this->request->getPost('name'));
+        $slot = (string) $this->request->getPost('studio_slot');
+        if ($name === '' || ! in_array($slot, ['top', 'bottom', 'footwear', 'none'], true)) {
+            return redirect()->to('/admin/categories')->with('error', 'Category name and valid Studio slot are required.');
+        }
+
+        $db   = $this->db();
+        $slug = url_title(trim((string) $this->request->getPost('slug')) ?: $name, '-', true);
+        if ($db->table('categories')->where('slug', $slug)->countAllResults()) {
+            $slug .= '-' . bin2hex(random_bytes(2));
+        }
+
+        $imagePath = $this->handleCategoryImageUpload();
+        $now       = date('Y-m-d H:i:s');
+        $db->table('categories')->insert([
+            'name'         => $name,
+            'slug'         => $slug,
+            'description'  => trim((string) $this->request->getPost('description')),
+            'image_path'   => $imagePath,
+            'studio_slot'  => $slot,
+            'sort_order'   => (int) ($this->request->getPost('sort_order') ?: 0),
+            'is_active'    => $this->request->getPost('is_active') ? 1 : 0,
+            'show_in_menu' => $this->request->getPost('show_in_menu') !== null ? ($this->request->getPost('show_in_menu') ? 1 : 0) : 1,
+            'created_at'   => $now,
+            'updated_at'   => $now,
+        ]);
+        \App\Services\AdminLogService::log('category_created', 'category', (int) $db->insertID(), $name, $db);
+
+        return redirect()->to('/admin/categories')->with('success', 'Category "' . $name . '" created.');
+    }
+
+    public function updateCategory(int $id)
+    {
+        $db  = $this->db();
+        $cat = $db->table('categories')->where('id', $id)->get()->getRowArray();
+        if (! $cat) {
+            return redirect()->to('/admin/categories')->with('error', 'Category not found.');
+        }
+
+        $name = trim((string) $this->request->getPost('name'));
+        $slot = (string) $this->request->getPost('studio_slot');
+        if ($name === '' || ! in_array($slot, ['top', 'bottom', 'footwear', 'none'], true)) {
+            return redirect()->to('/admin/categories')->with('error', 'Category name and valid Studio slot are required.');
+        }
+
+        $slug = url_title(trim((string) $this->request->getPost('slug')) ?: $name, '-', true);
+        if ($db->table('categories')->where('slug', $slug)->where('id !=', $id)->countAllResults()) {
+            return redirect()->to('/admin/categories')->with('error', 'Slug "' . $slug . '" is already in use.');
+        }
+
+        $fields = [
+            'name'         => $name,
+            'slug'         => $slug,
+            'description'  => trim((string) $this->request->getPost('description')),
+            'studio_slot'  => $slot,
+            'sort_order'   => (int) ($this->request->getPost('sort_order') ?: 0),
+            'is_active'    => $this->request->getPost('is_active') ? 1 : 0,
+            'show_in_menu' => $this->request->getPost('show_in_menu') ? 1 : 0,
+            'updated_at'   => date('Y-m-d H:i:s'),
+        ];
+
+        $newImage = $this->handleCategoryImageUpload();
+        if ($newImage !== null) {
+            $fields['image_path'] = $newImage;
+        }
+
+        $db->table('categories')->where('id', $id)->update($fields);
+        \App\Services\AdminLogService::log('category_updated', 'category', $id, $name, $db);
+
+        return redirect()->to('/admin/categories')->with('success', 'Category "' . $name . '" updated.');
+    }
+
+    public function toggleCategory(int $id)
+    {
+        $db  = $this->db();
+        $cat = $db->table('categories')->where('id', $id)->get()->getRowArray();
+        if ($cat) {
+            $db->table('categories')->where('id', $id)->update([
+                'is_active'  => $cat['is_active'] ? 0 : 1,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+            \App\Services\AdminLogService::log('category_toggled', 'category', $id, $cat['name'], $db);
+        }
+        return redirect()->to('/admin/categories')->with('success', 'Category status updated.');
+    }
+
+    public function deleteCategory(int $id)
+    {
+        $db  = $this->db();
+        $cat = $db->table('categories')->where('id', $id)->get()->getRowArray();
+        if (! $cat) {
+            return redirect()->to('/admin/categories')->with('error', 'Category not found.');
+        }
+
+        $productCount = $db->table('products')->where('category_id', $id)->countAllResults();
+        if ($productCount > 0) {
+            return redirect()->to('/admin/categories')->with('error', sprintf(
+                'Cannot delete "%s" because %d product(s) belong to it. Reassign products or deactivate the category instead.',
+                $cat['name'],
+                $productCount
+            ));
+        }
+
+        $db->table('categories')->where('id', $id)->delete();
+        \App\Services\AdminLogService::log('category_deleted', 'category', $id, $cat['name'], $db);
+        return redirect()->to('/admin/categories')->with('success', 'Category deleted.');
+    }
+
+    private function handleCategoryImageUpload(): ?string
+    {
+        $file = $this->request->getFile('image');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return null;
+        }
+        $ext = strtolower($file->guessExtension() ?: $file->getExtension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) || $file->getSizeByUnit('kb') > 4096) {
+            return null;
+        }
+        $dir = FCPATH . 'assets/images/categories';
+        if (! is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $name = 'cat-' . bin2hex(random_bytes(5)) . '.' . $ext;
+        $file->move($dir, $name);
+        return '/assets/images/categories/' . $name;
     }
 }

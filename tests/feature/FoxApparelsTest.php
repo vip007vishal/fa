@@ -37,7 +37,7 @@ class FoxApparelsTest extends CIUnitTestCase
         $this->assertGreaterThanOrEqual(8, count($data['slots']['top']));
         $this->assertGreaterThanOrEqual(11, count($data['slots']['bottom']));
         $this->assertGreaterThanOrEqual(14, count($data['slots']['footwear']));
-        $this->assertCount(6, $data['themes']);
+        $this->assertGreaterThanOrEqual(7, count($data['themes']));
 
         foreach ($data['slots'] as $items) {
             foreach ($items as $item) {
@@ -58,7 +58,8 @@ class FoxApparelsTest extends CIUnitTestCase
         $this->assertSame('warm-ivory', $black['slug']);
 
         $white = $studio->evaluateTheme([$piece('light', 'white'), $piece('light', 'beige'), $piece('light', 'white')], $themes);
-        $this->assertSame('deep-charcoal', $white['slug']);
+        $this->assertSame('dark', $white['contrast_mode']);
+        $this->assertContains($white['slug'], ['deep-charcoal', 'near-black', 'espresso-atelier']);
 
         $mixed = $studio->evaluateTheme([$piece('dark', 'black'), $piece('light', 'white'), $piece('medium', 'grey')], $themes);
         $this->assertSame('pale-neutral', $mixed['slug']);

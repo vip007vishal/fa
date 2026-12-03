@@ -155,7 +155,7 @@ class StyleStudioService
     }
 
     /**
-     * Contrast-aware, deterministic backdrop selector within the ivory/charcoal system.
+     * Generic contrast-aware backdrop selector evaluating every active database theme.
      * Mirrored by autoTheme() in public/assets/js/fox-studio.js.
      */
     public function evaluateTheme(array $selectedItems, array $themes): ?array
@@ -164,32 +164,81 @@ class StyleStudioService
             return null;
         }
 
-        $bySlug = array_column($themes, null, 'slug');
-        $count = $dark = $light = $black = $strong = 0;
+        $lum = static function (string $hex): float {
+            $hex = ltrim($hex, '#');
+            if (strlen($hex) !== 6) {
+                return 0.5;
+            }
+            $ch = array_map(static function (int $c): float {
+                $v = $c / 255;
+                return $v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+            }, [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))]);
+            return 0.2126 * $ch[0] + 0.7152 * $ch[1] + 0.0722 * $ch[2];
+        };
 
+        $isWarm = static function (string $hex): bool {
+            $hex = ltrim($hex, '#');
+            if (strlen($hex) !== 6) {
+                return false;
+            }
+            $r = hexdec(substr($hex, 0, 2));
+            $b = hexdec(substr($hex, 4, 2));
+            return ($r - $b) >= 12;
+        };
+
+        $dark = $light = $warm = $hash = $pos = 0;
+        $hasIds = false;
         foreach ($selectedItems as $item) {
             if (! $item) {
                 continue;
             }
-            $count++;
+            $pos++;
             $lightness = $item['lightness'] ?? 'medium';
-            $family    = strtolower($item['colour_family'] ?? '');
-
-            $dark  += $lightness === 'dark' ? 1 : 0;
-            $light += $lightness === 'light' ? 1 : 0;
-            $black += $lightness === 'dark' && in_array($family, ['black', 'navy'], true) ? 1 : 0;
-            $strong += in_array($family, ['burgundy', 'blue', 'yellow', 'gold', 'brown'], true) ? 1 : 0;
+            $family    = strtolower((string) ($item['colour_family'] ?? ''));
+            $dark     += $lightness === 'dark' ? 1 : 0;
+            $light    += $lightness === 'light' ? 1 : 0;
+            $warm     += in_array($family, ['brown', 'beige', 'ivory', 'cream', 'gold', 'yellow', 'burgundy', 'camel', 'taupe'], true) ? 1 : 0;
+            if (! empty($item['studio_item_id']) || ! empty($item['id'])) {
+                $hasIds = true;
+            }
+            $hash += (int) ($item['studio_item_id'] ?? $item['id'] ?? $pos) * ($pos + 6);
         }
 
-        $slug = match (true) {
-            $light >= 2 && $dark === 0     => 'deep-charcoal',     // white / cream outfits
-            $dark >= 2 && $light === 0     => $black >= 2 ? 'warm-ivory' : 'soft-porcelain',
-            $dark >= 1 && $light >= 1      => 'pale-neutral',      // mixed contrast
-            $strong >= 2                   => 'warm-ivory',
-            default                        => $count > 1 ? 'subtle-champagne' : 'soft-porcelain',
-        };
+        // Target backdrop luminance: dark backdrops for light outfits, light for dark outfits, balanced mid-neutral for mixed.
+        $targetLum  = ($light >= 2 && $dark === 0) ? 0.02 : (($dark >= 2 && $light === 0) ? 0.90 : 0.76);
+        $preferWarm = $warm >= 1;
 
-        return $bySlug[$slug] ?? $themes[0];
+        $scored = [];
+        foreach ($themes as $theme) {
+            $bgLum    = $lum((string) ($theme['bg_hex'] ?? '#F5F2EA'));
+            $txtLum   = $lum((string) ($theme['text_primary_hex'] ?? '#171715'));
+            $contrast = (max($bgLum, $txtLum) + 0.05) / (min($bgLum, $txtLum) + 0.05);
+            if ($contrast < 3.0) {
+                continue; // Exclude themes failing basic text contrast
+            }
+
+            $score     = 100.0 - abs($bgLum - $targetLum) * 90.0;
+            $themeWarm = $isWarm((string) ($theme['bg_hex'] ?? ''));
+            if ($preferWarm && $themeWarm) {
+                $score += 8.0;
+            } elseif (! $preferWarm && ! $themeWarm) {
+                $score += 6.0;
+            }
+            $scored[] = ['theme' => $theme, 'score' => $score];
+        }
+
+        if ($scored === []) {
+            return $themes[0];
+        }
+
+        usort($scored, static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
+        if (! $hasIds) {
+            return $scored[0]['theme'];
+        }
+        $topScore   = $scored[0]['score'];
+        $candidates = array_values(array_filter($scored, static fn (array $s): bool => $s['score'] >= ($topScore - 16.0)));
+
+        return $candidates[$hash % count($candidates)]['theme'];
     }
 
     /**

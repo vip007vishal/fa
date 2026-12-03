@@ -29,7 +29,7 @@ $sizes = array_map(static fn ($v) => ['id' => (int) $v['id'], 'name' => $v['size
             <span class="fox-card-flag">New</span>
         <?php endif; ?>
 
-        <button type="button" class="fox-card-fav<?= $inWishlist ? ' is-active' : '' ?>" data-wishlist-toggle data-product-id="<?= (int) $p['id'] ?>" aria-label="Save <?= esc($p['name'], 'attr') ?> to wishlist" aria-pressed="<?= $inWishlist ? 'true' : 'false' ?>">
+        <button type="button" class="fox-card-fav<?= $inWishlist ? ' is-active' : '' ?>" data-wishlist-toggle data-product-id="<?= (int) $p['id'] ?>" data-product-name="<?= esc($p['name'], 'attr') ?>" aria-label="<?= $inWishlist ? 'Remove ' . esc($p['name'], 'attr') . ' from wishlist' : 'Save ' . esc($p['name'], 'attr') . ' to wishlist' ?>" aria-pressed="<?= $inWishlist ? 'true' : 'false' ?>">
             <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4"><path d="M12 20s-8-4.9-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 6.1-8 11-8 11Z"/></svg>
         </button>
 

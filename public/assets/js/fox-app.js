@@ -90,6 +90,7 @@
                 + '<b>' + it.quantity + '</b>'
                 + '<button type="button" data-item-id="' + it.item_id + '" data-qty="' + (it.quantity + 1) + '" aria-label="Increase quantity">+</button>'
                 + '</span>'
+                + '<button type="button" class="fox-mini-remove" data-remove-item="' + it.item_id + '" aria-label="Remove ' + esc(it.product_name) + '">Remove</button>'
                 + '<strong>' + window.FoxApp.formatPrice(it.line_total) + '</strong>'
                 + '</div></div></div>';
         }).join(''));
@@ -188,10 +189,26 @@
         // Mega menu: hover and keyboard focus.
         var megaTimer = null;
         var $mega = $('#fox-mega-menu');
+        var $megaTrigger = $('[data-mega]');
+        function openMega() {
+            clearTimeout(megaTimer);
+            $mega.addClass('is-open');
+            $megaTrigger.attr('aria-expanded', 'true');
+        }
+        function closeMega() {
+            $mega.removeClass('is-open');
+            $megaTrigger.attr('aria-expanded', 'false');
+        }
         $('[data-mega], #fox-mega-menu')
-            .on('mouseenter focusin', function () { clearTimeout(megaTimer); $mega.addClass('is-open'); })
-            .on('mouseleave focusout', function () {
-                megaTimer = setTimeout(function () { $mega.removeClass('is-open'); }, 180);
+            .on('mouseenter focusin', openMega)
+            .on('mouseleave', function () {
+                megaTimer = setTimeout(closeMega, 180);
+            })
+            .on('focusout', function (e) {
+                var next = e.relatedTarget;
+                if (!next || (!$(next).closest('#fox-mega-menu').length && !$(next).is('[data-mega]'))) {
+                    megaTimer = setTimeout(closeMega, 120);
+                }
             });
 
         $(document).on('click', '[data-open-cart]', function (e) { e.preventDefault(); window.FoxApp.openCartDrawer(); });
@@ -227,29 +244,74 @@
             }
         });
 
-        // Wishlist
+        // Wishlist (toggle or explicit remove on /wishlist)
         $(document).on('click', '[data-wishlist-toggle]', function (e) {
             e.preventDefault();
             var $btn = $(this);
-            $.post('/api/wishlist/toggle', { product_id: $btn.data('product-id') })
+            if ($btn.prop('disabled')) return;
+            $btn.prop('disabled', true);
+
+            var productId   = $btn.data('product-id');
+            var productName = $btn.attr('data-product-name') || $btn.closest('.fox-card').attr('data-name') || 'item';
+            var $wishlistGrid = $('#fox-wishlist-grid');
+            var onWishlistPage = $wishlistGrid.length > 0 && $btn.closest('#fox-wishlist-grid').length > 0;
+            var endpoint = onWishlistPage ? '/api/wishlist/remove' : '/api/wishlist/toggle';
+
+            $.post(endpoint, { product_id: productId })
                 .done(function (res) {
                     if (!res.success) return;
-                    $btn.toggleClass('is-active', !!res.data.in_wishlist).attr('aria-pressed', res.data.in_wishlist ? 'true' : 'false');
+                    var inWl = !!res.data.in_wishlist;
+                    $btn.toggleClass('is-active', inWl)
+                        .attr('aria-pressed', inWl ? 'true' : 'false')
+                        .attr('aria-label', (inWl ? 'Remove ' : 'Save ') + productName + ' ' + (inWl ? 'from' : 'to') + ' wishlist');
                     $('#fox-wishlist-count').text(res.data.count || 0);
                     window.FoxApp.toast(res.message);
+
+                    if (onWishlistPage && !inWl) {
+                        var $card = $btn.closest('.fox-card');
+                        $card.css({ opacity: 0, transform: 'scale(0.96)', transition: 'opacity .25s ease, transform .25s ease' });
+                        setTimeout(function () {
+                            $card.remove();
+                            if ($wishlistGrid.children('.fox-card').length === 0) {
+                                $wishlistGrid.remove();
+                                $('#fox-wishlist-empty').removeAttr('hidden');
+                            }
+                        }, 240);
+                    }
                 })
-                .fail(function (xhr) { window.FoxApp.toast(errorText(xhr, 'Could not update your wishlist.'), true); });
+                .fail(function (xhr) { window.FoxApp.toast(errorText(xhr, 'Could not update your wishlist.'), true); })
+                .always(function () { $btn.prop('disabled', false); });
         });
 
-        // Mini cart quantities
+        // Mini cart quantities and removal
         $(document).on('click', '#fox-mini-cart-items [data-item-id]', function () {
             var $b = $(this);
+            if ($b.prop('disabled')) return;
+            $b.prop('disabled', true);
             $.post('/api/cart/update', { item_id: $b.data('item-id'), quantity: $b.data('qty') })
                 .done(function (res) {
                     if (res.success) renderMiniCart(res.data.cart);
                     else window.FoxApp.toast(res.message, true);
                 })
-                .fail(function (xhr) { window.FoxApp.toast(errorText(xhr, 'Could not update your bag.'), true); });
+                .fail(function (xhr) { window.FoxApp.toast(errorText(xhr, 'Could not update your bag.'), true); })
+                .always(function () { $b.prop('disabled', false); });
+        });
+
+        $(document).on('click', '#fox-mini-cart-items [data-remove-item]', function () {
+            var $b = $(this);
+            if ($b.prop('disabled')) return;
+            $b.prop('disabled', true).text('…');
+            $.post('/api/cart/remove', { item_id: $b.data('remove-item') })
+                .done(function (res) {
+                    if (res.success) {
+                        renderMiniCart(res.data.cart);
+                        window.FoxApp.toast(res.message);
+                    } else {
+                        window.FoxApp.toast(res.message, true);
+                    }
+                })
+                .fail(function (xhr) { window.FoxApp.toast(errorText(xhr, 'Could not remove item.'), true); })
+                .always(function () { $b.prop('disabled', false); });
         });
 
         // Quick view

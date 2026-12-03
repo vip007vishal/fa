@@ -18,18 +18,37 @@ $activeCat = $category['slug'] ?? $cat;
     <?= view('style-studio/widget', ['studioData' => $studioData, 'isLoggedIn' => ! empty($customerUser), 'context' => 'shop'], ['saveData' => false]) ?>
 <?php endif; ?>
 
-<?php if ($isNew): ?>
+<?php if ($isNew && ! empty($arrivalsHero)): ?>
+    <?php
+    $ah      = $arrivalsHeroSection ?? [];
+    $ahImg   = ! empty($ah['image_desktop']) ? $ah['image_desktop'] : ($arrivalsImage ?? '/assets/images/homepage/new-arrivals-campaign.jpg');
+    $ahMob   = ! empty($ah['image_mobile']) ? $ah['image_mobile'] : $ahImg;
+    $ahAlt   = ! empty($ah['image_alt']) ? $ah['image_alt'] : 'FOX APPARELS New Season Campaign';
+    $ahPos   = ! empty($ah['image_position']) ? $ah['image_position'] : '65% 18%';
+    $ahEye   = ! empty($ah['eyebrow']) ? $ah['eyebrow'] : 'THE NEW SEASON / FOX EDIT 01';
+    $ahTitle = ! empty($ah['title']) ? $ah['title'] : 'A fresh point of view.';
+    $ahWords = preg_split('/\s+/', trim($ahTitle));
+    $ahSplit = max(1, (int) floor(count($ahWords) / 2));
+    $ahLine1 = implode(' ', array_slice($ahWords, 0, $ahSplit));
+    $ahLine2 = implode(' ', array_slice($ahWords, $ahSplit));
+    $ahBody  = ! empty($ah['body_text']) ? $ah['body_text'] : 'New pieces. New ways to wear them.';
+    $ahCta   = ! empty($ah['cta_primary_text']) ? $ah['cta_primary_text'] : 'Explore the latest';
+    $ahUrl   = ! empty($ah['cta_primary_url']) ? $ah['cta_primary_url'] : '#catalogue';
+    ?>
     <section class="arrivals" id="arrivals-hero" aria-labelledby="arrivals-title">
         <figure class="arrivals-media">
-            <img src="<?= esc($arrivalsImage ?? '/assets/images/homepage/shop-the-look.jpg', 'attr') ?>" alt="FOX APPARELS New Season Campaign" fetchpriority="high">
+            <picture>
+                <source media="(max-width: 768px)" srcset="<?= esc($ahMob, 'attr') ?>">
+                <img src="<?= esc($ahImg, 'attr') ?>" alt="<?= esc($ahAlt, 'attr') ?>" style="object-position: <?= esc($ahPos, 'attr') ?>;" fetchpriority="high">
+            </picture>
         </figure>
         <div class="arrivals-overlay">
             <div class="arrivals-copy">
-                <p class="arrivals-eyebrow">THE NEW SEASON / FOX EDIT 01</p>
-                <h1 id="arrivals-title" class="arrivals-title">A fresh <em>point of view.</em></h1>
-                <p class="arrivals-line">New pieces. New ways to wear them.</p>
+                <p class="arrivals-eyebrow"><?= esc($ahEye) ?></p>
+                <h1 id="arrivals-title" class="arrivals-title"><?= esc($ahLine1) ?> <em><?= esc($ahLine2) ?></em></h1>
+                <p class="arrivals-line"><?= esc($ahBody) ?></p>
                 <div class="arrivals-actions">
-                    <a class="arrivals-cta" href="#catalogue">Explore the latest <span aria-hidden="true">&rarr;</span></a>
+                    <a class="arrivals-cta" href="<?= esc($ahUrl, 'attr') ?>"><?= esc($ahCta) ?> <span aria-hidden="true">&rarr;</span></a>
                     <span class="arrivals-count"><?= (int) $totalCount ?> <?= (int) $totalCount === 1 ? 'PIECE' : 'PIECES' ?> IN THE NEW EDIT</span>
                 </div>
             </div>

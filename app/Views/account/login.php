@@ -11,6 +11,10 @@
             <div class="field"><button type="submit" class="fox-btn is-block">Sign in</button></div>
         </form>
         <p>New here? <a href="/account/register">Create an account</a></p>
+        <div class="auth-admin-portal">
+            <span>Administrator?</span>
+            <a href="/admin/login">Sign in to the admin portal</a>
+        </div>
     </div>
 </section>
 <?= $this->endSection() ?>

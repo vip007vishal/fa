@@ -9,60 +9,62 @@ $shopLook  = $sections['shop_the_look'] ?? [];
 $story     = $sections['brand_story'] ?? [];
 $card      = static fn (array $product) => view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds], ['saveData' => false]);
 
-// Headline: two or three balanced lines, with the second line set in italic.
-$words     = preg_split('/\s+/', trim($hero['title'] ?? 'Wear your own story.'));
+// Headline: two balanced lines, with the second line set in italic.
+$heroActive = (int) ($hero['is_active'] ?? 1) === 1;
+$words     = preg_split('/\s+/', trim($hero['title'] ?? 'The beauty of considered dressing.'));
 $lines     = array_chunk($words, max(1, (int) ceil(count($words) / 2)));
-$heroImage = $hero['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg';
-$heroSmall = ($hero['image_mobile'] ?? '') ?: $heroImage;
+$heroImage = ! empty($hero['image_desktop']) && $hero['image_desktop'] !== '/assets/images/homepage/hero-editorial.jpg'
+    ? $hero['image_desktop']
+    : '/assets/images/homepage/campaign-hero.jpg';
+$heroSmall = ! empty($hero['image_mobile']) && $hero['image_mobile'] !== '/assets/images/homepage/hero-editorial.jpg'
+    ? $hero['image_mobile']
+    : '/assets/images/homepage/collection-intro.jpg';
+$heroAlt   = ! empty($hero['image_alt']) ? $hero['image_alt'] : 'FOX APPARELS campaign: ' . ($hero['eyebrow'] ?? 'the new collection');
+$heroPos   = ! empty($hero['image_position']) ? $hero['image_position'] : '50% 25%';
 $secondaryUrl  = (! empty($hero['cta_secondary_url']) && $hero['cta_secondary_url'] !== '#fox-style-studio') ? $hero['cta_secondary_url'] : '/style-studio';
 $secondaryText = (! empty($hero['cta_secondary_text']) && $hero['cta_secondary_text'] !== 'Discover your style') ? $hero['cta_secondary_text'] : 'Discover the Style Studio';
 ?>
 
-<!-- HERO: THE EDITORIAL FRAME -->
-<section class="hero hero-editorial" aria-labelledby="hero-title">
-    <div class="hero-panel">
-        <div class="hero-panel-inner">
-            <p class="hero-meta">
-                <span><?= esc($hero['eyebrow'] ?? 'FOX APPARELS / THE COLLECTION') ?></span>
-                <span>AW <?= date('y') ?></span>
-            </p>
-
-            <h1 id="hero-title" class="hero-title">
-                <?php foreach ($lines as $i => $line): ?>
-                    <span class="hero-line-mask<?= $i > 0 ? ' is-italic' : '' ?>" style="--line-i: <?= $i ?>">
-                        <span class="hero-line-inner"><?= esc(implode(' ', $line)) ?></span>
-                    </span>
-                <?php endforeach; ?>
-            </h1>
-
-            <span class="hero-rule" aria-hidden="true"></span>
-
-            <div class="hero-foot">
-                <p><?= esc($hero['body_text'] ?? 'Quiet tailoring, soft knitwear and pieces that move between your days.') ?></p>
-                <div class="hero-actions">
-                    <a class="hero-cta" href="<?= esc($hero['cta_primary_url'] ?? '/shop') ?>">
-                        <span><?= esc($hero['cta_primary_text'] ?? 'Explore the collection') ?></span>
-                        <i aria-hidden="true">&rarr;</i>
-                    </a>
-                    <a class="hero-text-cta" href="<?= esc($secondaryUrl) ?>"><?= esc($secondaryText) ?></a>
-                </div>
-            </div>
-        </div>
-
-        <div class="hero-panel-foot">
-            <span class="hero-edition">01 &middot; Seasonal Lookbook</span>
-            <a href="#collection" class="hero-scroll"><span>Scroll</span><i aria-hidden="true"></i></a>
-        </div>
-    </div>
-
+<!-- HERO: CINEMATIC LUXURY FASHION CAMPAIGN -->
+<?php if ($heroActive): ?>
+<section class="hero hero-campaign" aria-labelledby="hero-title">
     <div class="hero-media">
-        <picture data-parallax="0.1">
-            <source media="(max-width: 900px)" srcset="<?= esc($heroSmall, 'attr') ?>">
-            <img src="<?= esc($heroImage, 'attr') ?>" alt="FOX APPARELS campaign: <?= esc($hero['eyebrow'] ?? 'the new collection', 'attr') ?>" fetchpriority="high">
+        <picture>
+            <source media="(max-width: 768px)" srcset="<?= esc($heroSmall, 'attr') ?>">
+            <img src="<?= esc($heroImage, 'attr') ?>" alt="<?= esc($heroAlt, 'attr') ?>" style="object-position: <?= esc($heroPos, 'attr') ?>;" fetchpriority="high">
         </picture>
-        <span class="hero-media-tag" aria-hidden="true">FOX APPARELS &middot; ATELIER</span>
     </div>
+
+    <div class="hero-center">
+        <p class="hero-meta">
+            <span><?= esc($hero['eyebrow'] ?: 'FOX APPARELS / THE COLLECTION') ?></span>
+            <span>AW <?= date('y') ?></span>
+        </p>
+
+        <h1 id="hero-title" class="hero-title">
+            <?php foreach ($lines as $i => $line): ?>
+                <span class="hero-line-mask<?= $i > 0 ? ' is-italic' : '' ?>" style="--line-i: <?= $i ?>">
+                    <span class="hero-line-inner"><?= esc(implode(' ', $line)) ?></span>
+                </span>
+            <?php endforeach; ?>
+        </h1>
+
+        <p class="hero-sub"><?= esc($hero['body_text'] ?: 'Quiet tailoring, soft knitwear and pieces that move between your days.') ?></p>
+
+        <div class="hero-actions">
+            <a class="hero-cta" href="<?= esc($hero['cta_primary_url'] ?: '/shop') ?>">
+                <span><?= esc($hero['cta_primary_text'] ?: 'Explore the collection') ?></span>
+                <i aria-hidden="true">&rarr;</i>
+            </a>
+            <?php if ($secondaryText !== ''): ?>
+                <a class="hero-text-cta" href="<?= esc($secondaryUrl) ?>"><?= esc($secondaryText) ?></a>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <a href="#collection" class="hero-scroll" aria-label="Scroll to collection"><span>Scroll</span><i aria-hidden="true"></i></a>
 </section>
+<?php endif; ?>
 
 <!-- MARQUEE -->
 <?php if ($marquee): ?>

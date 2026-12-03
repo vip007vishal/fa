@@ -179,26 +179,55 @@
         }
 
         // ---------- backdrop ----------
-        // Mirrors StyleStudioService::evaluateTheme(). `indices` is the outfit to judge,
-        // which during a shuffle is the one the rows are about to land on.
+        // Mirrors StyleStudioService::evaluateTheme() across all active DB themes.
+        function hexLuminance(hex) {
+            var h = String(hex || '').replace('#', '');
+            if (h.length !== 6) return 0.5;
+            var rgb = [0, 2, 4].map(function (i) {
+                var v = parseInt(h.slice(i, i + 2), 16) / 255;
+                return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        }
+        function isWarmHex(hex) {
+            var h = String(hex || '').replace('#', '');
+            if (h.length !== 6) return false;
+            return (parseInt(h.slice(0, 2), 16) - parseInt(h.slice(4, 6), 16)) >= 12;
+        }
         function autoTheme(indices) {
-            var dark = 0, light = 0, black = 0, strong = 0;
-            SLOTS.forEach(function (s) {
+            if (!themes.length) return null;
+            var dark = 0, light = 0, warm = 0, hash = 0;
+            SLOTS.forEach(function (s, idx) {
                 var it = slots[s][indices[s]];
+                if (!it) return;
                 if (it.lightness === 'dark') dark++;
                 if (it.lightness === 'light') light++;
-                if (it.lightness === 'dark' && ['black', 'navy'].indexOf(it.colour_family) > -1) black++;
-                if (['burgundy', 'blue', 'yellow', 'gold', 'brown'].indexOf(it.colour_family) > -1) strong++;
+                if (['brown', 'beige', 'ivory', 'cream', 'gold', 'yellow', 'burgundy', 'camel', 'taupe'].indexOf((it.colour_family || '').toLowerCase()) > -1) warm++;
+                hash += Number(it.studio_item_id || it.id || (idx + 1)) * (idx + 7);
             });
 
-            var slug;
-            if (light >= 2 && dark === 0) slug = 'deep-charcoal';
-            else if (dark >= 2 && light === 0) slug = black >= 2 ? 'warm-ivory' : 'soft-porcelain';
-            else if (dark >= 1 && light >= 1) slug = 'pale-neutral';
-            else if (strong >= 2) slug = 'warm-ivory';
-            else slug = 'subtle-champagne';
+            var targetLum = (light >= 2 && dark === 0) ? 0.02 : ((dark >= 2 && light === 0) ? 0.90 : 0.76);
+            var preferWarm = warm >= 1;
+            var scored = [];
 
-            return themes.find(function (t) { return t.slug === slug; }) || themes[0];
+            themes.forEach(function (theme) {
+                var bgLum = hexLuminance(theme.bg_hex);
+                var txtLum = hexLuminance(theme.text_primary_hex);
+                var contrast = (Math.max(bgLum, txtLum) + 0.05) / (Math.min(bgLum, txtLum) + 0.05);
+                if (contrast < 3.0) return;
+
+                var score = 100 - Math.abs(bgLum - targetLum) * 90;
+                var tWarm = isWarmHex(theme.bg_hex);
+                if (preferWarm && tWarm) score += 8;
+                else if (!preferWarm && !tWarm) score += 6;
+                scored.push({ theme: theme, score: score });
+            });
+
+            if (!scored.length) return themes[0];
+            scored.sort(function (a, b) { return b.score - a.score; });
+            var top = scored[0].score;
+            var candidates = scored.filter(function (s) { return s.score >= top - 16; });
+            return candidates[hash % candidates.length].theme;
         }
 
         var appliedTheme = null;

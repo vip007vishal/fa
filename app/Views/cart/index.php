@@ -31,7 +31,7 @@
                                         <b><?= (int) $it['quantity'] ?></b>
                                         <button type="button" class="fox-cart-qty" data-item-id="<?= (int) $it['item_id'] ?>" data-qty="<?= (int) $it['quantity'] + 1 ?>" aria-label="Increase quantity">+</button>
                                     </span>
-                                    <button type="button" class="fox-cart-qty line-remove" data-item-id="<?= (int) $it['item_id'] ?>" data-qty="0">Remove</button>
+                                    <button type="button" class="fox-cart-remove line-remove" data-item-id="<?= (int) $it['item_id'] ?>">Remove</button>
                                 </div>
                             </div>
                             <strong class="line-total"><?= fox_price($it['line_total']) ?></strong>
@@ -67,12 +67,28 @@ document.addEventListener('DOMContentLoaded', function () {
         window.FoxApp.toast((xhr.responseJSON && xhr.responseJSON.message) || 'Something went wrong.', true);
     }
     function done(res) {
-        if (res.success) location.reload();
-        else window.FoxApp.toast(res.message, true);
+        if (res.success) {
+            if (res.data && res.data.cart && window.FoxApp.renderMiniCart) {
+                window.FoxApp.renderMiniCart(res.data.cart);
+            }
+            location.reload();
+        } else {
+            window.FoxApp.toast(res.message, true);
+        }
     }
     jQuery('.lines').on('click', '.fox-cart-qty', function () {
         var $b = jQuery(this);
-        jQuery.post('/api/cart/update', { item_id: $b.data('item-id'), quantity: $b.data('qty') }).done(done).fail(fail);
+        if ($b.prop('disabled')) return;
+        $b.prop('disabled', true);
+        jQuery.post('/api/cart/update', { item_id: $b.data('item-id'), quantity: $b.data('qty') })
+            .done(done).fail(fail).always(function () { $b.prop('disabled', false); });
+    });
+    jQuery('.lines').on('click', '.fox-cart-remove', function () {
+        var $b = jQuery(this);
+        if ($b.prop('disabled')) return;
+        $b.prop('disabled', true).text('Removing…');
+        jQuery.post('/api/cart/remove', { item_id: $b.data('item-id') })
+            .done(done).fail(function (xhr) { $b.prop('disabled', false).text('Remove'); fail(xhr); });
     });
     jQuery('#fox-coupon-form').on('submit', function (e) {
         e.preventDefault();

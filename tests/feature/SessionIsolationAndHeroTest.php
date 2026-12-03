@@ -174,8 +174,8 @@ class SessionIsolationAndHeroTest extends CIUnitTestCase
     {
         $home = $this->get('/');
         $home->assertStatus(200);
-        $home->assertSee('hero-editorial');
-        $home->assertSee('hero-panel');
+        $home->assertSee('hero-campaign');
+        $home->assertSee('hero-center');
         $home->assertSee('/style-studio');
 
         $arrivals = $this->get('/new-arrivals');

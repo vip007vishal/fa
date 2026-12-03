@@ -49,10 +49,11 @@
 .studio-mood select { min-height: 0; padding: 0 1.2rem 0 0; border: 0; box-shadow: none; background-color: transparent; background-position: right 2px center; color: var(--st-text); font-size: .7rem; font-weight: 700; }
 .studio-mood .fox-select-button { min-height: 24px; gap: .5rem; padding: 0 .35rem 0 .15rem; border: 0; background: transparent; color: var(--st-text); font-size: .7rem; font-weight: 700; }
 .studio-mood .fox-select-list { top: calc(100% + 10px); }
-.studio-backdrops { display: flex; align-items: center; height: 30px; padding: 0 4px; border-radius: 99px; background: var(--st-glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.studio-auto { height: 22px; padding: 0 .55rem; border-radius: 99px; font-size: .64rem; font-weight: 700; }
+.studio-backdrops { display: flex; align-items: center; max-width: 100%; overflow-x: auto; scrollbar-width: none; height: 30px; padding: 0 6px; gap: 2px; border-radius: 99px; background: var(--st-glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.studio-backdrops::-webkit-scrollbar { display: none; }
+.studio-auto { flex: none; height: 22px; padding: 0 .55rem; border-radius: 99px; font-size: .64rem; font-weight: 700; }
 .studio-auto.is-active { background: var(--st-btn); color: var(--st-btn-text); }
-.studio-swatch { width: 20px; height: 24px; display: grid; place-items: center; }
+.studio-swatch { flex: none; width: 22px; height: 24px; display: grid; place-items: center; }
 .studio-swatch::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(131, 131, 123, .65); transition: transform .3s var(--ease), box-shadow .3s; }
 .studio-swatch:hover::before { transform: scale(1.25); }
 .studio-swatch.is-active::before { box-shadow: inset 0 0 0 1px rgba(131, 131, 123, .65), 0 0 0 2px var(--st-bg), 0 0 0 3px var(--st-text); }
@@ -183,7 +184,7 @@
     .studio { min-height: 620px; }
     .studio-top { flex-wrap: wrap; gap: .45rem; top: calc(var(--header-h) - 2px); }
     .studio-name { font-size: 1.2rem; }
-    .studio-backdrops { order: 3; margin-left: auto; }
+    .studio-backdrops { order: 3; margin-left: auto; max-width: 100%; overflow-x: auto; }
     .studio-mood { order: 2; }
     .studio-mood > span:not(.fox-select) { display: none; }
     .studio-swatch { width: 26px; height: 28px; }

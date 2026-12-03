@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/fox-design.css?v=10">
+    <link rel="stylesheet" href="/assets/css/fox-design.css?v=11">
     <?php if (($bodyClass ?? '') === 'is-home'): ?>
         <?php $heroDesktop = $sections['hero']['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg'; ?>
         <?php $heroMobile = $sections['hero']['image_mobile'] ?: $heroDesktop; ?>
@@ -29,6 +29,30 @@
     <?php if (! empty($loadStudio)): ?>
         <link rel="stylesheet" href="/assets/css/fox-studio.css?v=10">
     <?php endif; ?>
+    <?php
+    $hex = static fn (string $key, string $def): string => preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($v = fox_setting($key, $def))) ? $v : $def;
+    $hFont = in_array(fox_setting('heading_font', 'Cormorant Garamond'), ['Cormorant Garamond', 'Playfair Display'], true) ? fox_setting('heading_font', 'Cormorant Garamond') : 'Cormorant Garamond';
+    $bFont = in_array(fox_setting('body_font', 'Manrope'), ['Manrope', 'Inter'], true) ? fox_setting('body_font', 'Manrope') : 'Manrope';
+    $btnRadius = fox_setting('button_style', 'sharp') === 'rounded' ? '99px' : '2px';
+    ?>
+    <style id="fox-appearance-tokens">
+        :root {
+            --ivory: <?= $hex('page_bg_hex', '#F5F2EA') ?>;
+            --ivory-soft: <?= $hex('header_bg_hex', '#FAF9F5') ?>;
+            --ink: <?= $hex('brand_primary_hex', '#171715') ?>;
+            --espresso: <?= $hex('brand_secondary_hex', '#30221D') ?>;
+            --gold: <?= $hex('brand_accent_hex', '#C3AE7D') ?>;
+            --line: <?= $hex('border_hex', '#DCDAD1') ?>;
+            --serif: '<?= esc($hFont, 'css') ?>', 'Times New Roman', serif;
+            --sans: '<?= esc($bFont, 'css') ?>', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        }
+        .fox-btn {
+            background: <?= $hex('btn_bg_hex', '#171715') ?>;
+            border-color: <?= $hex('btn_bg_hex', '#171715') ?>;
+            color: <?= $hex('btn_text_hex', '#F5F2EA') ?>;
+            border-radius: <?= $btnRadius ?>;
+        }
+    </style>
 </head>
 <body class="<?= esc(trim(($bodyClass ?? '') . (! empty($studioHero) ? ' has-studio-hero' : '') . (! empty($arrivalsHero) ? ' has-fullscreen-arrivals' : '')), 'attr') ?>">
 <a class="fox-skip" href="#fox-main">Skip to content</a>
@@ -46,7 +70,7 @@
 
         <nav class="fox-nav" aria-label="Main navigation">
             <?php foreach (['new-arrivals' => 'New in', 'shop' => 'Shop', 'collections' => 'Collections', 'offers' => 'Offers', 'about' => 'About'] as $href => $label): ?>
-                <a href="/<?= $href ?>" class="fox-nav-link<?= $path === $href ? ' is-active' : '' ?>"<?= $href === 'shop' ? ' data-mega aria-haspopup="true"' : '' ?>><?= $label ?></a>
+                <a href="/<?= $href ?>" class="fox-nav-link<?= $path === $href ? ' is-active' : '' ?>"<?= $href === 'shop' ? ' data-mega aria-haspopup="true" aria-expanded="false" aria-controls="fox-mega-menu"' : '' ?>><?= $label ?></a>
             <?php endforeach; ?>
         </nav>
 
@@ -74,14 +98,12 @@
 
     <div id="fox-mega-menu" class="fox-mega-menu">
         <div class="container fox-mega-grid">
-            <?php foreach (['top' => 'Tops', 'bottom' => 'Bottoms', 'footwear' => 'Footwear'] as $slot => $heading): ?>
+            <?php foreach ($navCategoryGroups ?? [] as $group): ?>
                 <div>
-                    <div class="fox-label"><?= $heading ?></div>
+                    <div class="fox-label"><?= esc($group['label']) ?></div>
                     <ul class="fox-mega-links">
-                        <?php foreach ($navCategories as $c): ?>
-                            <?php if ($c['studio_slot'] === $slot): ?>
-                                <li><a href="/category/<?= esc($c['slug']) ?>"><?= esc($c['name']) ?></a></li>
-                            <?php endif; ?>
+                        <?php foreach ($group['items'] as $c): ?>
+                            <li><a href="/category/<?= esc($c['slug'], 'attr') ?>"><?= esc($c['name']) ?></a></li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
@@ -89,9 +111,12 @@
             <div>
                 <div class="fox-label">Edits</div>
                 <ul class="fox-mega-links">
+                    <li><a href="/shop">Shop all</a></li>
                     <li><a href="/style-studio">Style Studio</a></li>
+                    <li><a href="/new-arrivals">New arrivals</a></li>
                     <li><a href="/trending">Trending</a></li>
                     <li><a href="/best-sellers">Best sellers</a></li>
+                    <li><a href="/offers">Offers</a></li>
                 </ul>
             </div>
         </div>
@@ -218,7 +243,7 @@
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="/assets/js/fox-select.js?v=10"></script>
-<script src="/assets/js/fox-app.js?v=10"></script>
+<script src="/assets/js/fox-app.js?v=11"></script>
 <?php if (($bodyClass ?? '') === 'is-home'): ?>
     <script src="/assets/js/fox-home.js?v=10"></script>
 <?php endif; ?>

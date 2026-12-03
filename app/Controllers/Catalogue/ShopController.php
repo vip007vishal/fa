@@ -134,23 +134,33 @@ class ShopController extends BaseStoreController
         $colours = $this->db->table('product_colours')->where($usedBy('colour_id'), null, false)->orderBy('sort_order', 'ASC')->get()->getResultArray();
         $sizes   = $this->db->table('product_sizes')->where($usedBy('size_id'), null, false)->orderBy('sort_order', 'ASC')->get()->getResultArray();
 
+        $arrivalsHeroSection = null;
+        if ($mode === 'new-arrivals') {
+            $arrivalsHeroSection = $this->db->table('homepage_sections')
+                ->where('section_key', 'new_arrivals_hero')
+                ->get()
+                ->getRowArray();
+        }
+        $arrivalsImage = ($arrivalsHeroSection['image_desktop'] ?? '') ?: fox_setting('new_arrivals_hero_image', '/assets/images/homepage/new-arrivals-campaign.jpg');
+
         return view('catalogue/shop', $this->storeViewData([
-            'pageTitle'     => $heading . ' — FOX APPARELS',
-            'heading'       => $heading,
-            'mode'          => $mode,
-            'category'      => $category,
-            'products'      => $result['products'],
-            'totalCount'    => $result['total'],
-            'colours'       => $colours,
-            'sizes'         => $sizes,
-            'filters'       => $filters,
-            'showStudio'    => $showStudio,
-            'studioHero'    => $showStudio && $studioData !== null,
-            'arrivalsHero'  => $mode === 'new-arrivals',
-            'arrivalsImage' => fox_setting('new_arrivals_hero_image', '/assets/images/homepage/shop-the-look.jpg'),
-            'loadCatalogue' => true,
-            'loadStudio'    => $showStudio && $studioData !== null,
-            'studioData'    => $studioData,
+            'pageTitle'           => $heading . ' — FOX APPARELS',
+            'heading'             => $heading,
+            'mode'                => $mode,
+            'category'            => $category,
+            'products'            => $result['products'],
+            'totalCount'          => $result['total'],
+            'colours'             => $colours,
+            'sizes'               => $sizes,
+            'filters'             => $filters,
+            'showStudio'          => $showStudio,
+            'studioHero'          => $showStudio && $studioData !== null,
+            'arrivalsHero'        => $mode === 'new-arrivals' && (int) ($arrivalsHeroSection['is_active'] ?? 1) === 1,
+            'arrivalsHeroSection' => $arrivalsHeroSection,
+            'arrivalsImage'       => $arrivalsImage,
+            'loadCatalogue'       => true,
+            'loadStudio'          => $showStudio && $studioData !== null,
+            'studioData'          => $studioData,
         ]));
     }
 

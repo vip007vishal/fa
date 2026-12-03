@@ -137,33 +137,36 @@ class StockCatalogueSeeder extends Seeder
         $ivory = '#F5F2EA';
         // slug => name, bg, surface, text, text2, accent, border, button bg, button text, mode, default
         $themes = [
-            'warm-ivory'       => ['Warm Ivory',      '#F5F2EA', '#FAF9F5', $ink,   '#44443F', '#C3AE7D', '#DCDAD1', $ink,   $ivory, 'light', 1],
-            'soft-porcelain'   => ['Soft Porcelain',  '#EEECE5', '#F5F2EA', $ink,   '#44443F', '#C3AE7D', '#DCDAD1', $ink,   $ivory, 'light', 0],
-            'pale-neutral'     => ['Pale Neutral',    '#E5E3DB', '#EEECE5', $ink,   '#44443F', '#C3AE7D', '#CFCDC3', $ink,   $ivory, 'light', 0],
-            'subtle-champagne' => ['Subtle Champagne','#E9E2CF', '#F2EDE0', $ink,   '#44443F', '#C3AE7D', '#D9D0B8', $ink,   $ivory, 'light', 0],
-            'deep-charcoal'    => ['Deep Charcoal',   '#222320', '#2C2D29', $ivory, '#C9C8C0', '#D6C69F', '#3C3D38', $ivory, $ink,   'dark', 0],
-            'near-black'       => ['Near Black',      '#111210', '#1B1C19', $ivory, '#C4C3BB', '#D6C69F', '#30312C', $ivory, $ink,   'dark', 0],
+            'warm-ivory'       => ['Warm Ivory',       '#F5F2EA', '#FAF9F5', $ink,      '#44443F', '#C3AE7D', '#DCDAD1', $ink,      $ivory,    'light', 1],
+            'espresso-atelier' => ['Espresso Atelier', '#30221D', '#3D2B24', '#F3ECE4', '#C7B6A8', '#B58A69', '#664B3D', '#B58A69', '#241813', 'dark',  0],
+            'soft-porcelain'   => ['Soft Porcelain',   '#EEECE5', '#F5F2EA', $ink,      '#44443F', '#C3AE7D', '#DCDAD1', $ink,      $ivory,    'light', 0],
+            'pale-neutral'     => ['Pale Neutral',     '#E5E3DB', '#EEECE5', $ink,      '#44443F', '#C3AE7D', '#CFCDC3', $ink,      $ivory,    'light', 0],
+            'subtle-champagne' => ['Subtle Champagne', '#E9E2CF', '#F2EDE0', $ink,      '#44443F', '#C3AE7D', '#D9D0B8', $ink,      $ivory,    'light', 0],
+            'deep-charcoal'    => ['Deep Charcoal',    '#222320', '#2C2D29', $ivory,    '#C9C8C0', '#D6C69F', '#3C3D38', $ivory,    $ink,      'dark',  0],
+            'near-black'       => ['Near Black',       '#111210', '#1B1C19', $ivory,    '#C4C3BB', '#D6C69F', '#30312C', $ivory,    $ink,      'dark',  0],
         ];
 
+        $hasDefault = $this->db->table('style_studio_themes')->where('is_default', 1)->countAllResults() > 0;
         $order = 0;
         foreach ($themes as $slug => [$name, $bg, $surface, $text, $text2, $accent, $border, $btnBg, $btnText, $mode, $default]) {
-            $row = [
+            ++$order;
+            $existing = $this->db->table('style_studio_themes')->where('slug', $slug)->get()->getRowArray();
+            if ($existing) {
+                // Preserve administrator edits and active/default status on existing themes.
+                continue;
+            }
+            $this->db->table('style_studio_themes')->insert([
                 'name' => $name, 'slug' => $slug, 'bg_hex' => $bg, 'surface_hex' => $surface,
                 'text_primary_hex' => $text, 'text_secondary_hex' => $text2, 'accent_hex' => $accent,
                 'border_hex' => $border, 'button_bg_hex' => $btnBg, 'button_text_hex' => $btnText,
-                'contrast_mode' => $mode, 'lighting_css' => null, 'is_default' => $default,
-                'sort_order' => ++$order, 'updated_at' => $this->now,
-            ];
-            $existing = $this->db->table('style_studio_themes')->where('slug', $slug)->get()->getRowArray();
-            if ($existing) {
-                $this->db->table('style_studio_themes')->where('id', $existing['id'])->update($row);
-            } else {
-                $this->db->table('style_studio_themes')->insert($row + ['is_active' => 1, 'created_at' => $this->now]);
+                'contrast_mode' => $mode, 'lighting_css' => null,
+                'is_default' => ($default && ! $hasDefault) ? 1 : 0,
+                'is_active' => 1, 'sort_order' => $order, 'created_at' => $this->now, 'updated_at' => $this->now,
+            ]);
+            if ($default && ! $hasDefault) {
+                $hasDefault = true;
             }
         }
-
-        // Retire earlier palettes without deleting them (saved looks may reference them).
-        $this->db->table('style_studio_themes')->whereNotIn('slug', array_keys($themes))->update(['is_active' => 0, 'is_default' => 0]);
     }
 
     private function garments(array $manifest, array $colours, array $sizes, array $categories, array $moods): array
