@@ -94,6 +94,8 @@ $routes->group('admin', ['filter' => 'admin_auth'], static function ($routes) {
 
     $routes->get('style-studio', 'Admin\StudioAdminController::index');
     $routes->post('style-studio/item/(:num)/toggle', 'Admin\StudioAdminController::toggleItem/$1');
+    $routes->post('style-studio/item/store', 'Admin\StudioAdminController::storeItem');
+    $routes->post('style-studio/item/(:num)/update', 'Admin\StudioAdminController::updateItem/$1');
     $routes->post('style-studio/theme/(:num)/toggle', 'Admin\StudioAdminController::toggleTheme/$1');
 
     $routes->get('cms', 'Admin\CmsAdminController::index');

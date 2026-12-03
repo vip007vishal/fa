@@ -1,92 +1,100 @@
+<?php
+$hasStudio = ! empty($showStudio) && ! empty($studioData);
+$q      = (string) ($filters['q'] ?? '');
+$colour = (string) ($filters['colour'] ?? '');
+$size   = (string) ($filters['size'] ?? '');
+$sort   = (string) ($filters['sort'] ?? 'featured');
+$cat    = (string) ($filters['cat'] ?? '');
+$sorts  = ['featured' => 'Featured', 'newest' => 'Newest', 'price_asc' => 'Price: low to high', 'price_desc' => 'Price: high to low', 'best_sellers' => 'Best sellers'];
+$tag    = $hasStudio ? 'h2' : 'h1';
+?>
 <?= $this->extend('layouts/storefront') ?>
 <?= $this->section('content') ?>
 
-<?php if (! empty($showStudio) && ! empty($studioData)): ?>
-    <!-- FOX STYLE STUDIO AS SHOP / CATEGORY HERO -->
-    <?= view('style-studio/widget', [
-        'studioData'       => $studioData,
-        'studioHeading'    => $heading === 'FOX Style Studio & Shop' ? 'FOX STYLE STUDIO' : ('STYLE WITH ' . strtoupper($heading)),
-        'studioSubheading' => 'Combine Tops, Bottoms, and Footwear with intelligent luxury backdrops, or scroll below to browse the full catalogue.',
-    ]) ?>
-<?php else: ?>
-    <section class="fox-section surface-charcoal" style="padding:4.5rem 0 3rem;">
-        <div class="container">
-            <span class="eyebrow">FOX APPARELS CATALOGUE</span>
-            <h1 class="section-title" style="margin-bottom:0;"><?= esc($heading) ?></h1>
-        </div>
-    </section>
+<?php if ($hasStudio): ?>
+    <h1 class="fox-sr"><?= esc($heading) ?></h1>
+    <?= view('style-studio/widget', ['studioData' => $studioData, 'isLoggedIn' => ! empty($customerUser)]) ?>
 <?php endif; ?>
 
-<section class="fox-section surface-obsidian" style="padding-top:3.5rem;">
+<section class="page catalogue" id="catalogue">
     <div class="container">
-        <!-- Category Pills + Filter Bar -->
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.25rem;padding-bottom:1.75rem;border-bottom:1px solid var(--fox-border-dark);margin-bottom:2.5rem;">
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-                <a href="/shop" class="fox-mood-pill <?= ($mode === 'shop') ? 'is-active' : '' ?>">All Pieces</a>
-                <?php foreach ($navCategories as $c): ?>
-                    <a href="/category/<?= esc($c['slug']) ?>" class="fox-mood-pill <?= ($category && $category['slug'] === $c['slug']) ? 'is-active' : '' ?>">
-                        <?= esc($c['name']) ?>
-                    </a>
+        <header class="page-head">
+            <<?= $tag ?> class="display"><?= esc($mode === 'shop' ? 'Every piece' : $heading) ?></<?= $tag ?>>
+            <p><strong id="fox-catalogue-count"><?= (int) $totalCount ?></strong> pieces</p>
+        </header>
+
+        <nav class="cat-tabs" aria-label="Categories">
+            <a href="/shop#catalogue" class="<?= $mode === 'shop' && $cat === '' ? 'is-active' : '' ?>">All</a>
+            <?php foreach ($navCategories as $c): ?>
+                <a href="/category/<?= esc($c['slug']) ?>#catalogue" class="<?= ($category && $category['slug'] === $c['slug']) || $cat === $c['slug'] ? 'is-active' : '' ?>"><?= esc($c['name']) ?></a>
+            <?php endforeach; ?>
+        </nav>
+
+        <form id="fox-filter-form" class="filters" method="get" role="search">
+            <input type="hidden" name="mode" value="<?= esc($mode) ?>">
+            <?php if ($category): ?><input type="hidden" name="category" value="<?= esc($category['slug']) ?>"><?php endif; ?>
+            <?php if ($cat !== ''): ?><input type="hidden" name="cat" value="<?= esc($cat) ?>"><?php endif; ?>
+
+            <input type="search" name="q" placeholder="Search pieces" aria-label="Search pieces" value="<?= esc($q) ?>">
+
+            <select name="size" aria-label="Size">
+                <option value="">All sizes</option>
+                <?php foreach ($sizes as $sz): ?>
+                    <option value="<?= esc($sz['code']) ?>" <?= $size === $sz['code'] ? 'selected' : '' ?>><?= esc($sz['name']) ?></option>
                 <?php endforeach; ?>
-            </div>
+            </select>
 
-            <form id="fox-filter-form" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
-                <input type="hidden" name="mode" value="<?= esc($mode) ?>">
-                <?php if ($category): ?>
-                    <input type="hidden" name="category" value="<?= esc($category['slug']) ?>">
-                <?php endif; ?>
-
-                <select name="colour" class="fox-select" style="width:auto;padding:0.55rem 0.9rem;font-size:0.8rem;">
-                    <option value="">All Colours</option>
-                    <?php foreach ($colours as $cl): ?>
-                        <option value="<?= esc($cl['slug']) ?>" <?= (($filters['colour'] ?? '') === $cl['slug']) ? 'selected' : '' ?>><?= esc($cl['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-
-                <select name="size" class="fox-select" style="width:auto;padding:0.55rem 0.9rem;font-size:0.8rem;">
-                    <option value="">All Sizes</option>
-                    <?php foreach ($sizes as $sz): ?>
-                        <option value="<?= esc($sz['code']) ?>" <?= (($filters['size'] ?? '') === $sz['code']) ? 'selected' : '' ?>><?= esc($sz['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-
-                <select name="sort" class="fox-select" style="width:auto;padding:0.55rem 0.9rem;font-size:0.8rem;">
-                    <option value="featured">Featured</option>
-                    <option value="newest">Newest</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
-                    <option value="best_sellers">Best Sellers</option>
-                </select>
-            </form>
-        </div>
-
-        <div style="margin-bottom:1.5rem;font-size:0.8rem;color:var(--fox-grey);">
-            Showing <strong id="fox-catalogue-count" style="color:var(--fox-ivory);"><?= (int) $totalCount ?></strong> refined pieces
-        </div>
-
-        <div id="fox-catalogue-grid" class="fox-product-grid">
-            <?php if (empty($products)): ?>
-                <p style="color:var(--fox-grey);">No garments match your current filter selection.</p>
-            <?php else: ?>
-                <?php foreach ($products as $product): ?>
-                    <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds]) ?>
+            <select name="colour" aria-label="Colour">
+                <option value="">All colours</option>
+                <?php foreach ($colours as $cl): ?>
+                    <option value="<?= esc($cl['slug']) ?>" <?= $colour === $cl['slug'] ? 'selected' : '' ?>><?= esc($cl['name']) ?></option>
                 <?php endforeach; ?>
-            <?php endif; ?>
+            </select>
+
+            <label class="filters-check">
+                <input type="checkbox" name="in_stock" value="1" <?= ! empty($filters['in_stock']) ? 'checked' : '' ?>> In stock only
+            </label>
+
+            <select name="sort" aria-label="Sort by" class="filters-sort">
+                <?php foreach ($sorts as $value => $label): ?>
+                    <option value="<?= $value ?>" <?= $sort === $value ? 'selected' : '' ?>><?= $label ?></option>
+                <?php endforeach; ?>
+            </select>
+            <noscript><button type="submit" class="fox-btn">Apply</button></noscript>
+        </form>
+
+        <div id="fox-catalogue-grid" class="fox-grid" aria-live="polite">
+            <?php foreach ($products as $product): ?>
+                <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds], ['saveData' => false]) ?>
+            <?php endforeach; ?>
         </div>
+        <p id="fox-catalogue-empty" class="fox-empty" <?= empty($products) ? '' : 'hidden' ?>>No pieces match these filters.</p>
     </div>
 </section>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var $form = jQuery('#fox-filter-form');
-    $form.on('change', 'select', function () {
-        jQuery.get('/api/products/filter', $form.serialize()).done(function (res) {
-            if (res.success && res.data) {
-                jQuery('#fox-catalogue-grid').html(res.data.html || '<p style="color:var(--fox-grey);">No matching garments found.</p>');
-                jQuery('#fox-catalogue-count').text(res.data.total || 0);
-            }
+    var timer = null, request = null;
+
+    function run() {
+        if (request) request.abort();
+        request = jQuery.get('/api/products/filter', $form.serialize()).done(function (res) {
+            if (!res.success) return;
+            jQuery('#fox-catalogue-grid').html(res.data.html);
+            jQuery('#fox-catalogue-count').text(res.data.total);
+            jQuery('#fox-catalogue-empty').prop('hidden', res.data.total > 0);
+        }).fail(function (xhr) {
+            if (xhr.statusText !== 'abort') window.FoxApp.toast('Could not filter the catalogue.', true);
         });
+    }
+
+    $form.on('change', 'select, input[type="checkbox"]', run);
+    $form.on('input', 'input[name="q"]', function () {
+        clearTimeout(timer);
+        timer = setTimeout(run, 280);
     });
+    $form.on('submit', function (e) { e.preventDefault(); run(); });
 });
 </script>
 

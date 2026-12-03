@@ -4,101 +4,66 @@
 <?php
 $addr = $defaultAddress ?? [];
 $errors = session()->getFlashdata('errors') ?? [];
+// name, label, type, autocomplete, default, required, width
+$fields = [
+    ['customer_name', 'Full name', 'text', 'name', $addr['full_name'] ?? ($customerUser['name'] ?? ''), true, 'half'],
+    ['customer_phone', 'Phone number', 'tel', 'tel', $addr['phone'] ?? ($customerUser['phone'] ?? ''), true, 'half'],
+    ['customer_email', 'Email address', 'email', 'email', $customerUser['email'] ?? '', true, 'full'],
+    ['shipping_address_line1', 'Address line 1', 'text', 'address-line1', $addr['address_line1'] ?? '', true, 'full'],
+    ['shipping_address_line2', 'Address line 2 (optional)', 'text', 'address-line2', $addr['address_line2'] ?? '', false, 'full'],
+    ['shipping_city', 'City', 'text', 'address-level2', $addr['city'] ?? '', true, 'third'],
+    ['shipping_state', 'State', 'text', 'address-level1', $addr['state'] ?? '', true, 'third'],
+    ['shipping_pin_code', 'PIN code', 'text', 'postal-code', $addr['pin_code'] ?? '', true, 'third'],
+];
 ?>
 
-<section class="fox-section surface-obsidian">
+<section class="page">
     <div class="container">
-        <span class="eyebrow">ORDER SUBMISSION</span>
-        <h1 class="section-title">Delivery Details</h1>
-        <p style="color:var(--fox-stone);max-width:560px;margin-bottom:2.5rem;">
-            Submit your order directly to the FOX APPARELS concierge. No online payment is collected at checkout.
-        </p>
+        <header class="page-head">
+            <h1 class="display">Delivery details</h1>
+            <p>Send us your order and our team will confirm it with you. No payment is collected on this website.</p>
+        </header>
 
-        <?php if (! empty($errors)): ?>
-            <div style="background:#3A1D19;border:1px solid #C95B4B;padding:1rem;margin-bottom:1.5rem;">
-                <?php foreach ($errors as $err): ?>
-                    <div><?= esc($err) ?></div>
-                <?php endforeach; ?>
-            </div>
+        <?php if ($errors): ?>
+            <div class="notice is-error" role="alert"><?php foreach ($errors as $err): ?><div><?= esc($err) ?></div><?php endforeach; ?></div>
         <?php endif; ?>
 
-        <form action="/checkout/submit" method="post" style="display:grid;grid-template-columns:1.35fr 0.85fr;gap:3rem;align-items:start;">
+        <form action="/checkout/submit" method="post" class="split">
             <?= csrf_field() ?>
 
-            <div style="display:grid;gap:1.15rem;">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
-                    <div>
-                        <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">Full Name *</label>
-                        <input type="text" name="customer_name" class="fox-input" required value="<?= esc(old('customer_name', $addr['full_name'] ?? ($customerUser['name'] ?? ''))) ?>">
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">Phone Number *</label>
-                        <input type="tel" name="customer_phone" class="fox-input" required value="<?= esc(old('customer_phone', $addr['phone'] ?? ($customerUser['phone'] ?? ''))) ?>">
-                    </div>
-                </div>
-
-                <div>
-                    <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">Email Address *</label>
-                    <input type="email" name="customer_email" class="fox-input" required value="<?= esc(old('customer_email', $customerUser['email'] ?? '')) ?>">
-                </div>
-
-                <div>
-                    <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">Address Line 1 *</label>
-                    <input type="text" name="shipping_address_line1" class="fox-input" required value="<?= esc(old('shipping_address_line1', $addr['address_line1'] ?? '')) ?>">
-                </div>
-
-                <div>
-                    <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">Address Line 2</label>
-                    <input type="text" name="shipping_address_line2" class="fox-input" value="<?= esc(old('shipping_address_line2', $addr['address_line2'] ?? '')) ?>">
-                </div>
-
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
-                    <div>
-                        <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">City *</label>
-                        <input type="text" name="shipping_city" class="fox-input" required value="<?= esc(old('shipping_city', $addr['city'] ?? '')) ?>">
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">State *</label>
-                        <input type="text" name="shipping_state" class="fox-input" required value="<?= esc(old('shipping_state', $addr['state'] ?? '')) ?>">
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">PIN Code *</label>
-                        <input type="text" name="shipping_pin_code" class="fox-input" required value="<?= esc(old('shipping_pin_code', $addr['pin_code'] ?? '')) ?>">
-                    </div>
-                </div>
-
-                <div>
-                    <label style="display:block;font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.4rem;">Order Note (Optional)</label>
-                    <textarea name="customer_note" rows="3" class="fox-textarea" placeholder="Tailoring preferences or delivery instructions..."><?= esc(old('customer_note')) ?></textarea>
-                </div>
+            <div class="form-grid">
+                <?php foreach ($fields as [$name, $label, $type, $auto, $default, $required, $width]): ?>
+                    <label class="field is-<?= $width ?>">
+                        <span><?= $label ?></span>
+                        <input type="<?= $type ?>" name="<?= $name ?>" autocomplete="<?= $auto ?>" value="<?= esc(old($name, $default)) ?>" <?= $required ? 'required' : '' ?>>
+                    </label>
+                <?php endforeach; ?>
+                <label class="field">
+                    <span>Order note (optional)</span>
+                    <textarea name="customer_note" rows="3" placeholder="Fit preferences or delivery instructions"><?= esc(old('customer_note')) ?></textarea>
+                </label>
             </div>
 
-            <aside style="border:1px solid var(--fox-border-dark);background:var(--fox-charcoal);padding:2rem;">
-                <h2 style="font-family:var(--font-display);font-size:1.75rem;margin-top:0;">Order Review</h2>
-                <?php foreach ($cartSummary['items'] as $it): ?>
-                    <div style="display:flex;justify-content:space-between;gap:0.75rem;padding:0.65rem 0;border-bottom:1px solid var(--fox-border-dark);font-size:0.86rem;">
-                        <div>
-                            <div><?= esc($it['product_name']) ?> &times; <?= (int) $it['quantity'] ?></div>
-                            <div style="font-size:0.74rem;color:var(--fox-grey);"><?= esc($it['colour_name']) ?> / <?= esc($it['size_name']) ?></div>
-                        </div>
-                        <span><?= fox_price($it['line_total']) ?></span>
-                    </div>
-                <?php endforeach; ?>
-
-                <div style="display:grid;gap:0.55rem;padding-top:1rem;font-size:0.9rem;">
-                    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span><?= fox_price($cartSummary['subtotal']) ?></span></div>
+            <aside class="panel">
+                <h2>Your order</h2>
+                <ul class="mini-lines">
+                    <?php foreach ($cartSummary['items'] as $it): ?>
+                        <li>
+                            <img src="<?= esc($it['image_path']) ?>" alt="">
+                            <div><?= esc($it['product_name']) ?><small><?= esc($it['colour_name']) ?>, <?= esc($it['size_name']) ?> &times; <?= (int) $it['quantity'] ?></small></div>
+                            <span><?= fox_price($it['line_total']) ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <dl class="totals">
+                    <div><dt>Subtotal</dt><dd><?= fox_price($cartSummary['subtotal']) ?></dd></div>
                     <?php if ($cartSummary['discount'] > 0): ?>
-                        <div style="display:flex;justify-content:space-between;color:var(--fox-gold-light);"><span>Discount</span><span>-<?= fox_price($cartSummary['discount']) ?></span></div>
+                        <div><dt>Discount</dt><dd>−<?= fox_price($cartSummary['discount']) ?></dd></div>
                     <?php endif; ?>
-                    <div style="display:flex;justify-content:space-between;"><span>Shipping</span><span><?= $cartSummary['shipping'] > 0 ? fox_price($cartSummary['shipping']) : 'Complimentary' ?></span></div>
-                    <div style="display:flex;justify-content:space-between;font-size:1.25rem;font-weight:600;border-top:1px solid var(--fox-border-dark);padding-top:0.85rem;margin-top:0.35rem;">
-                        <span>Order Total</span><span style="color:var(--fox-gold-light);"><?= fox_price($cartSummary['total']) ?></span>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn-fox btn-fox-gold" style="width:100%;margin-top:1.5rem;">
-                    Submit Order
-                </button>
+                    <div><dt>Shipping</dt><dd><?= $cartSummary['shipping'] > 0 ? fox_price($cartSummary['shipping']) : 'Complimentary' ?></dd></div>
+                    <div class="is-total"><dt>Order total</dt><dd><?= fox_price($cartSummary['total']) ?></dd></div>
+                </dl>
+                <button type="submit" class="fox-btn is-block">Submit order</button>
             </aside>
         </form>
     </div>

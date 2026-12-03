@@ -113,6 +113,7 @@ class AccountController extends BaseStoreController
         $orders = $this->db->table('orders')->where('user_id', $userId)->orderBy('created_at', 'DESC')->limit(5)->get()->getResultArray();
         $looks  = $this->db->table('saved_looks')->where('user_id', $userId)->orderBy('created_at', 'DESC')->limit(6)->get()->getResultArray();
         $addresses = $this->db->table('user_addresses')->where('user_id', $userId)->get()->getResultArray();
+        $looks = array_map(fn (array $look): array => $look + ['pieces' => $this->lookPieces($look)], $looks);
 
         return view('account/dashboard', $this->storeViewData([
             'pageTitle' => 'My Account — FOX APPARELS',
@@ -120,6 +121,31 @@ class AccountController extends BaseStoreController
             'looks'     => $looks,
             'addresses' => $addresses,
         ]));
+    }
+
+    /** Product name, image and saved size for each slot of a saved look. */
+    private function lookPieces(array $look): array
+    {
+        $pieces = [];
+        foreach (['top', 'bottom', 'footwear'] as $slot) {
+            $row = $this->db->table('style_studio_items s')
+                ->select('p.name, COALESCE(NULLIF(s.webp_image_path, ""), s.transparent_image_path) AS image', false)
+                ->join('products p', 'p.id = s.product_id')
+                ->where('s.id', (int) $look[$slot . '_item_id'])
+                ->get()
+                ->getRowArray();
+            if (! $row) {
+                continue;
+            }
+            $size = empty($look[$slot . '_variant_id']) ? null : $this->db->table('product_variants pv')
+                ->select('ps.name')
+                ->join('product_sizes ps', 'ps.id = pv.size_id')
+                ->where('pv.id', (int) $look[$slot . '_variant_id'])
+                ->get()
+                ->getRowArray();
+            $pieces[] = $row + ['size' => $size['name'] ?? ''];
+        }
+        return $pieces;
     }
 
     public function orders(): string

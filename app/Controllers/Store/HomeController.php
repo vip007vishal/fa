@@ -13,10 +13,7 @@ class HomeController extends BaseStoreController
             ->where('status', 'published')
             ->get()
             ->getResultArray();
-        $sections = [];
-        foreach ($sectionsRaw as $s) {
-            $sections[$s['section_key']] = $s;
-        }
+        $sections = array_column($sectionsRaw, null, 'section_key');
 
         $marquee = $this->db->table('marquee_assets')
             ->where('is_active', 1)
@@ -30,37 +27,74 @@ class HomeController extends BaseStoreController
             ->where('p.is_published', 1)
             ->where('p.deleted_at IS NULL');
 
-        $newArrivals = $this->hydrateProducts($baseQuery()->where('p.is_new_arrival', 1)->orderBy('p.id', 'DESC')->limit(8)->get()->getResultArray());
-        $trending    = $this->hydrateProducts($baseQuery()->where('p.is_trending', 1)->orderBy('p.views_count', 'DESC')->limit(4)->get()->getResultArray());
-        $bestSellers = $this->hydrateProducts($baseQuery()->where('p.is_best_seller', 1)->orderBy('p.sales_count', 'DESC')->limit(4)->get()->getResultArray());
-        $offers      = $this->hydrateProducts($baseQuery()->where('p.is_on_sale', 1)->orderBy('p.id', 'DESC')->limit(4)->get()->getResultArray());
+        // Each edit alternates top, bottom and footwear so no section reads as a single category.
+        $edit = function (string $flag, string $order, int $limit) use ($baseQuery): array {
+            $bySlot = [];
+            foreach ($baseQuery()->where('p.' . $flag, 1)->orderBy('p.' . $order, 'DESC')->orderBy('p.id', 'DESC')->get()->getResultArray() as $row) {
+                $bySlot[$row['studio_slot']][] = $row;
+            }
+            $mixed = [];
+            while ($bySlot !== [] && count($mixed) < $limit) {
+                foreach (array_keys($bySlot) as $slot) {
+                    $mixed[] = array_shift($bySlot[$slot]);
+                    if ($bySlot[$slot] === []) {
+                        unset($bySlot[$slot]);
+                    }
+                }
+            }
+            return $this->hydrateProducts(array_slice($mixed, 0, $limit));
+        };
 
-        $lookProducts = $this->hydrateProducts($baseQuery()->whereIn('p.slug', ['espresso-knit-polo', 'champagne-tailored-chinos', 'espresso-penny-loafers'])->get()->getResultArray());
+        $newArrivals = $edit('is_new_arrival', 'id', 10);
+        $trending    = $edit('is_trending', 'views_count', 4);
+        $bestSellers = $edit('is_best_seller', 'sales_count', 6);
+        $featured    = $edit('is_featured', 'regular_price', 5);
 
-        $testimonials = $this->db->table('testimonials')
-            ->where('is_approved', 1)
-            ->where('is_featured', 1)
-            ->orderBy('sort_order', 'ASC')
-            ->limit(3)
+        $studioData = (new StyleStudioService($this->db))->getStudioData();
+
+        // Shop-the-look: curated outfits whose three pieces are still on sale.
+        $pieces = [];
+        foreach ($studioData['slots'] as $slotItems) {
+            foreach ($slotItems as $item) {
+                $pieces[$item['studio_item_id']] = $item;
+            }
+        }
+        $looks = [];
+        foreach ($studioData['curated'] as $outfit) {
+            $set = [];
+            foreach (['top_item_id', 'bottom_item_id', 'footwear_item_id'] as $key) {
+                if (isset($pieces[(int) $outfit[$key]])) {
+                    $set[] = $pieces[(int) $outfit[$key]];
+                }
+            }
+            if (count($set) === 3) {
+                $looks[] = $outfit + ['pieces' => $set];
+            }
+        }
+
+        $categoryCounts = array_column($this->db->table('products')
+            ->select('category_id, COUNT(*) AS total')
+            ->where('is_published', 1)
+            ->where('deleted_at IS NULL')
+            ->groupBy('category_id')
             ->get()
-            ->getResultArray();
-
-        $studioService = new StyleStudioService($this->db);
-        $studioData = $studioService->getStudioData();
+            ->getResultArray(), 'total', 'category_id');
 
         return view('homepage/index', $this->storeViewData([
-            'pageTitle'    => 'FOX APPARELS — Luxury Menswear & Style Studio',
-            'metaDesc'     => 'FOX APPARELS: Refined obsidian, ivory, and antique gold menswear. Explore our editorial collection and interactive FOX Style Studio.',
-            'isHeroHeader' => true,
-            'sections'     => $sections,
-            'marquee'      => $marquee,
-            'newArrivals'  => $newArrivals,
-            'trending'     => $trending,
-            'bestSellers'  => $bestSellers,
-            'offers'       => $offers,
-            'lookProducts' => $lookProducts,
-            'testimonials' => $testimonials,
-            'studioData'   => $studioData,
+            'pageTitle'      => 'FOX APPARELS — Wear your own story',
+            'metaDesc'       => 'FOX APPARELS: considered tailoring, knitwear and footwear. Build your own outfit in the interactive FOX Style Studio.',
+            'isHeroHeader'   => true,
+            'bodyClass'      => 'is-home',
+            'loadStudio'     => true,
+            'sections'       => $sections,
+            'marquee'        => $marquee,
+            'newArrivals'    => $newArrivals,
+            'featured'       => $featured,
+            'trending'       => $trending,
+            'bestSellers'    => $bestSellers,
+            'looks'          => array_slice($looks, 0, 3),
+            'categoryCounts' => $categoryCounts,
+            'studioData'     => $studioData,
         ]));
     }
 
@@ -70,8 +104,8 @@ class HomeController extends BaseStoreController
             'about' => [
                 'title'   => 'About FOX APPARELS',
                 'eyebrow' => 'THE HOUSE',
-                'lead'    => 'A quieter kind of statement.',
-                'body'    => 'FOX APPARELS is dedicated to considered menswear—combining architectural silhouettes, breathable natural fibres, and restrained antique-gold detailing. Every garment is engineered to pair effortlessly across our core obsidian, charcoal, ivory, and champagne stone palette.',
+                'lead'    => 'Wear your own story.',
+                'body'    => 'FOX APPARELS designs for the wardrobe you actually live in: clean tailoring, soft knitwear and footwear with a point of view. Every piece is chosen to pair easily with the others, which is why you can put them together yourself in the FOX Style Studio.',
             ],
             'contact' => [
                 'title'   => 'Concierge & Contact',
@@ -82,8 +116,8 @@ class HomeController extends BaseStoreController
             'size-guide' => [
                 'title'   => 'Size & Fit Guide',
                 'eyebrow' => 'TAILORING MEASUREMENTS',
-                'lead'    => 'Precision sizing across tops, bottoms, and footwear.',
-                'body'    => 'Tops: S (Chest 38"), M (40"), L (42"), XL (44"), XXL (46"). Bottoms: Measured in waist inches (28, 30, 32, 34, 36) with a tailored modern taper. Footwear: Standard UK sizing (UK 7 to UK 11).',
+                'lead'    => 'Sizing across tops, bottoms and footwear.',
+                'body'    => 'Tops: XS to XL. Bottoms: waist in inches (26 to 36). Footwear: UK sizing (UK 3 to UK 11). The sizes offered for each piece, and their availability, are shown on its product page.',
             ],
             'faq' => [
                 'title'   => 'Frequently Asked Questions',

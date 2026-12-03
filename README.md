@@ -1,23 +1,22 @@
-# FOX APPARELS — Luxury Menswear Storefront, Style Studio & Retail Management System
+# FOX APPARELS — Fashion Storefront, Style Studio & Retail Management
 
-A complete luxury fashion e-commerce platform built with **PHP 8.2**, **CodeIgniter 4**, **MySQL (`utf8mb4` / InnoDB)**, **HTML5**, **CSS3**, **JavaScript**, **jQuery**, **AJAX**, and **Three.js**.
+Built with **PHP 8.2**, **CodeIgniter 4**, **MySQL (`utf8mb4` / InnoDB)**, HTML, CSS, vanilla JavaScript, jQuery and AJAX. No front-end build step.
 
-> **Business Model:** Product browsing, interactive 3-piece outfit styling (FOX Style Studio), cart, customer order submission, inventory management, and order tracking. **No payment integration** is included by design.
+> **Business model:** product browsing, three-piece outfit styling, cart, order submission, inventory and order tracking. **No payment integration** by design.
 
 ---
 
 ## Core Experiences
 
-1. **Luxury Fashion Storefront (`/`, `/shop`, `/collections`, `/product/{slug}`)**
-   - Brand palette: Obsidian Black (`#10100F`), Deep Charcoal (`#24221E`), Graphite (`#302D28`), Smoked Espresso (`#30251F`), Warm Ivory (`#F2EBDD`), Champagne Stone (`#D8C9AE`), Antique Gold (`#B69A61`), Champagne Gold (`#D6BD85`).
-   - Cormorant Garamond + Manrope editorial typography, cinematic intro, infinite brand marquee, paper-unfolding product card reveals, mega-menu, debounced AJAX search, wishlist, and slide-over mini-cart.
-   - Subtle Three.js architectural prism in the hero (`public/assets/js/fox-three.js`) with `prefers-reduced-motion` support.
+1. **Storefront (`/`, `/shop`, `/collections`, `/product/{slug}`)**
+   - Ivory and charcoal palette with champagne as an accent; Cormorant Garamond and Manrope.
+   - Editorial hero, brand marquee, rails and edits, mega menu, quick view, AJAX search and filters, wishlist, slide-over bag.
+   - Styles: `fox-design.css` (shared), `fox-home.css`, `fox-pages.css`, `fox-studio.css`.
 
-2. **FOX Style Studio (Homepage & `/shop` Hero)**
-   - Three independently scrollable garment tracks: **01 — TOP**, **02 — BOTTOM**, **03 — FOOTWEAR**.
-   - 36 transparent RGBA `1200×1500` garment cutouts (PNG + WebP) backed by live MySQL products, variants, sizes, and stock.
-   - Deterministic **Contrast-Aware Luxury Background** engine across 7 themes (Obsidian, Charcoal, Graphite, Smoked Espresso, Warm Ivory, Champagne Stone, Bronze Editorial) + manual override & `Auto` restore.
-   - Smart **Shuffle Look**, per-slot **Shuffle**, **Lock** toggles, **Style Moods**, **Save Look**, and transactional **Add the Look to Bag**.
+2. **FOX Style Studio (homepage and `/shop`)**
+   - Three independent garment reels (top, bottom, footwear) driven by drag, touch, arrows, keyboard and horizontal wheel: `fox-reel.js` (movement) and `fox-studio.js` (selection, bag, saved looks).
+   - Real product photography only, backed by MySQL products, variants, sizes and stock.
+   - Shuffle all or one row, locks, moods, women/men, automatic or manual backdrop (6 themes), **Add the look** (three cart lines) and **Save the look** (signed-in customers).
 
 3. **Administration Application (`/admin`)**
    - Deep charcoal sidebar + warm ivory workspace.
@@ -52,10 +51,16 @@ A complete luxury fashion e-commerce platform built with **PHP 8.2**, **CodeIgni
    php spark migrate
    php spark db:seed FoxApparelsSeeder
    ```
+   On an existing database run `php spark migrate` then `php spark db:seed StockCatalogueSeeder`.
 4. Launch the development server:
    ```bash
    php spark serve --port=8080
    ```
+
+### Garment images
+Originals live in `stock_images/` and are never modified. `python tools/process_stock_images.py` (Python with Pillow) writes web versions to `public/assets/images/garments/` and the manifest `app/Database/Seeds/garment_manifest.json`. New garments can also be added in **Admin → FOX Style Studio** (transparent PNG or WebP).
+
+**Before launch:** the usage rights for these images are not confirmed, and the seeded prices and stock levels are starting values.
 
 ### Seeded Accounts (Development Only — Change Before Production)
 - **Admin (`/admin/login`):** `admin@foxapparels.com` / `FoxAdmin@2026!`
@@ -66,3 +71,4 @@ A complete luxury fashion e-commerce platform built with **PHP 8.2**, **CodeIgni
 ```bash
 vendor\bin\phpunit
 ```
+Tests write orders to the database named by `database.tests.database` in `.env`; point it at a development database.

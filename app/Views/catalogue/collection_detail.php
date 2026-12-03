@@ -1,14 +1,15 @@
 <?= $this->extend('layouts/storefront') ?>
 <?= $this->section('content') ?>
-<section class="fox-section surface-obsidian">
+<section class="page">
     <div class="container">
-        <span class="eyebrow">COLLECTION</span>
-        <h1 class="section-title"><?= esc($collection['name']) ?></h1>
-        <p style="color:var(--fox-stone);max-width:560px;margin-bottom:3rem;"><?= esc($collection['subtitle']) ?></p>
-
-        <div class="fox-product-grid">
+        <nav class="crumbs"><a href="/collections">Collections</a><span><?= esc($collection['name']) ?></span></nav>
+        <header class="page-head">
+            <h1 class="display"><?= esc($collection['name']) ?></h1>
+            <p><?= esc($collection['subtitle']) ?></p>
+        </header>
+        <div class="fox-grid">
             <?php foreach ($products as $product): ?>
-                <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds]) ?>
+                <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds], ['saveData' => false]) ?>
             <?php endforeach; ?>
         </div>
     </div>

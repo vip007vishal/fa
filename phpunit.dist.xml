@@ -23,6 +23,8 @@
     <testsuites>
         <testsuite name="App">
             <directory>./tests</directory>
+            <!-- The stock CodeIgniter example rolls back every migration in the test database. -->
+            <exclude>./tests/database</exclude>
         </testsuite>
     </testsuites>
 

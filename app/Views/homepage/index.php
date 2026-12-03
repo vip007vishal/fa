@@ -1,4 +1,3 @@
-<?php $this->setData(['showIntro' => true, 'loadThreeJs' => true]); ?>
 <?= $this->extend('layouts/storefront') ?>
 <?= $this->section('content') ?>
 
@@ -6,244 +5,237 @@
 $hero      = $sections['hero'] ?? [];
 $editorial = $sections['editorial_intro'] ?? [];
 $studioSec = $sections['style_studio_intro'] ?? [];
-$priceEdit = $sections['price_edit'] ?? [];
 $shopLook  = $sections['shop_the_look'] ?? [];
 $story     = $sections['brand_story'] ?? [];
+$card      = static fn (array $product) => view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds], ['saveData' => false]);
+
+// Headline: the last word is set in italic.
+$words = explode(' ', trim($hero['title'] ?? 'Wear your own story'));
+$last  = array_pop($words);
+$lead  = array_chunk($words, max(1, (int) ceil(count($words) / 2)));
 ?>
 
-<!-- 3. MAIN HERO -->
-<section class="fox-hero">
-    <div class="fox-hero-media">
-        <img src="<?= esc($hero['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg') ?>" alt="FOX APPARELS Campaign">
+<!-- HERO -->
+<section class="hero" aria-labelledby="hero-title">
+    <div class="hero-rail is-left" aria-hidden="true">
+        <span>FOX Apparels</span><i></i><span><?= esc($hero['eyebrow'] ?? 'The new collection') ?></span><i></i><span>N&ordm; 04</span>
     </div>
-    <div class="fox-hero-scrim"></div>
-    <div id="fox-hero-canvas" class="fox-hero-canvas" aria-hidden="true"></div>
 
-    <div class="container fox-hero-content">
-        <span class="eyebrow"><?= esc($hero['eyebrow'] ?? 'AUTUMN / WINTER COLLECTION') ?></span>
-        <h1 class="fox-hero-title"><?= esc($hero['title'] ?? 'STYLE HAS ITS OWN PRESENCE.') ?></h1>
-        <p class="fox-hero-desc">
-            <?= esc($hero['body_text'] ?? 'Architectural menswear crafted in obsidian blacks, warm ivories, and antique gold accents.') ?>
-        </p>
-        <div class="fox-hero-ctas">
-            <a href="<?= esc($hero['cta_primary_url'] ?? '/shop') ?>" class="btn-fox btn-fox-gold">
-                <?= esc($hero['cta_primary_text'] ?? 'Explore Collection') ?>
-            </a>
-            <a href="<?= esc($hero['cta_secondary_url'] ?? '/new-arrivals') ?>" class="btn-fox btn-fox-outline">
-                <?= esc($hero['cta_secondary_text'] ?? 'New Arrivals') ?>
-            </a>
-        </div>
+    <div class="hero-copy">
+        <p class="hero-kicker"><?= esc($hero['eyebrow'] ?? 'The new collection') ?> <span>Autumn / Winter <?= date('y') ?></span></p>
+
+        <h1 id="hero-title" class="hero-title">
+            <?php foreach ($lead as $i => $line): ?>
+                <span class="hero-line is-<?= $i + 1 ?>"><span><?= esc(implode(' ', $line)) ?></span></span>
+            <?php endforeach; ?>
+            <span class="hero-line is-last"><span><em><?= esc($last) ?></em></span></span>
+        </h1>
+
+        <figure class="hero-inset" data-parallax="-0.05">
+            <img src="/assets/images/homepage/hero-editorial.jpg" alt="A man in a black shirt and pleated trousers" decoding="async">
+            <figcaption>After dark<br><a href="/collections/obsidian-edit">The Obsidian Edit</a></figcaption>
+        </figure>
+    </div>
+
+    <figure class="hero-photo">
+        <img src="<?= esc($hero['image_desktop'] ?? '/assets/images/homepage/collection-intro.jpg') ?>" alt="A woman in an ivory overshirt and dark tailored trousers against a travertine wall" fetchpriority="high" data-parallax="0.08">
+        <figcaption>Look 01 &mdash; Ivory overshirt, pleated trouser</figcaption>
+    </figure>
+
+    <div class="hero-rail is-right">
+        <span aria-hidden="true">Made to be yours</span>
+        <a href="#collection" class="hero-scroll"><span>Scroll</span><i></i></a>
+    </div>
+
+    <div class="hero-base">
+        <p><?= esc($hero['body_text'] ?? 'Quiet tailoring, soft knitwear and pieces that move between your days.') ?></p>
+        <a class="fox-link" href="<?= esc($hero['cta_primary_url'] ?? '/shop#catalogue') ?>"><?= esc($hero['cta_primary_text'] ?? 'Shop the collection') ?></a>
+        <a class="fox-link" href="<?= esc($hero['cta_secondary_url'] ?? '#fox-style-studio') ?>"><?= esc($hero['cta_secondary_text'] ?? 'Build a look') ?></a>
     </div>
 </section>
 
-<!-- 4. INFINITE FOX BRAND MARQUEE -->
-<div class="fox-marquee" aria-label="FOX APPARELS Brand Identities">
-    <div class="fox-marquee-track">
-        <?php for ($rep = 0; $rep < 2; $rep++): ?>
-            <?php foreach ($marquee as $mq): ?>
-                <div class="fox-marquee-item">
-                    <span><?= esc($mq['label']) ?></span>
-                    <span class="fox-marquee-dot"></span>
-                </div>
-            <?php endforeach; ?>
+<!-- MARQUEE -->
+<?php if ($marquee): ?>
+<div class="marquee" aria-label="FOX APPARELS">
+    <div class="marquee-track">
+        <?php for ($rep = 0; $rep < 4; $rep++): ?>
+            <div class="marquee-set"<?= $rep ? ' aria-hidden="true"' : '' ?>>
+                <?php foreach ($marquee as $mq): ?><span><?= esc($mq['label']) ?></span><?php endforeach; ?>
+            </div>
         <?php endfor; ?>
     </div>
 </div>
+<?php endif; ?>
 
-<!-- 5. EDITORIAL COLLECTION INTRODUCTION -->
-<section class="fox-section surface-ivory">
-    <div class="container fox-editorial-split">
-        <div class="fox-editorial-media">
-            <img src="<?= esc($editorial['image_desktop'] ?? '/assets/images/homepage/collection-intro.jpg') ?>" alt="FOX Atelier Collection" loading="lazy">
-        </div>
-        <div>
-            <span class="eyebrow"><?= esc($editorial['eyebrow'] ?? 'THE ATELIER') ?></span>
-            <h2 class="section-title"><?= esc($editorial['title'] ?? 'THE NEW EXPRESSION OF EVERYDAY STYLE.') ?></h2>
-            <p style="color:#4B463D;max-width:480px;margin-bottom:2rem;">
-                <?= esc($editorial['body_text'] ?? 'Every garment in the FOX APPARELS wardrobe is designed to move effortlessly from morning briefings to evening gatherings.') ?>
-            </p>
-            <a href="<?= esc($editorial['cta_primary_url'] ?? '/collections/ivory-atelier') ?>" class="btn-fox btn-fox-dark">
-                <?= esc($editorial['cta_primary_text'] ?? 'Discover Ivory Atelier') ?>
-            </a>
-        </div>
+<!-- COLLECTION INTRODUCTION -->
+<section id="collection" class="intro">
+    <div class="intro-photo" data-reveal="clip">
+        <img src="<?= esc($editorial['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg') ?>" alt="FOX APPARELS evening tailoring" loading="lazy">
+    </div>
+    <div class="intro-copy" data-reveal>
+        <p class="fox-label"><?= esc($editorial['eyebrow'] ?? 'The collection') ?></p>
+        <h2 class="display"><?= esc($editorial['title'] ?? 'A different kind of everyday') ?></h2>
+        <p><?= esc($editorial['body_text'] ?? '') ?></p>
+        <a class="fox-link" href="<?= esc($editorial['cta_primary_url'] ?? '/collections') ?>"><?= esc($editorial['cta_primary_text'] ?? 'Explore the collections') ?></a>
     </div>
 </section>
 
-<!-- 6. NEW ARRIVALS SHOWCASE -->
-<section class="fox-section surface-obsidian">
-    <div class="container">
-        <div class="fox-section-header">
-            <div>
-                <span class="eyebrow">JUST ARRIVED</span>
-                <h2 class="section-title">New <em>Arrivals</em></h2>
-            </div>
-            <a href="/new-arrivals" class="btn-fox btn-fox-outline">View All New</a>
+<!-- NEW ARRIVALS: horizontal rail -->
+<?php if ($newArrivals): ?>
+<section class="section">
+    <header class="section-head container">
+        <h2 class="display">New <em>arrivals</em></h2>
+        <div class="section-tools">
+            <button type="button" class="fox-round" data-rail-prev="#rail-new" aria-label="Previous new arrivals">&larr;</button>
+            <button type="button" class="fox-round" data-rail-next="#rail-new" aria-label="More new arrivals">&rarr;</button>
+            <a class="fox-link" href="/new-arrivals">View all</a>
         </div>
-
-        <div class="fox-product-grid">
-            <?php foreach (array_slice($newArrivals, 0, 4) as $product): ?>
-                <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds]) ?>
-            <?php endforeach; ?>
-        </div>
+    </header>
+    <div id="rail-new" class="rail">
+        <?php foreach ($newArrivals as $product): ?><?= $card($product) ?><?php endforeach; ?>
     </div>
 </section>
+<?php endif; ?>
 
-<!-- 7. FOX STYLE STUDIO -->
-<?= view('style-studio/widget', [
-    'studioData'       => $studioData,
-    'studioHeading'    => $studioSec['title'] ?? 'THE PERFECT LOOK, REFINED.',
-    'studioSubheading' => $studioSec['body_text'] ?? null,
-]) ?>
-
-<!-- 8. CATEGORY DISCOVERY -->
-<section class="fox-section surface-ivory">
-    <div class="container">
-        <div class="fox-section-header">
-            <div>
-                <span class="eyebrow">WARDROBE ARCHITECTURE</span>
-                <h2 class="section-title">Discover by <em>Category</em></h2>
+<!-- FEATURED: one large piece and four companions -->
+<?php if ($featured): $star = $featured[0]; ?>
+<section class="section featured">
+    <div class="container featured-grid">
+        <a class="featured-star" href="/product/<?= esc($star['slug']) ?>" data-reveal>
+            <span class="featured-tag">The featured piece</span>
+            <img src="<?= esc($star['main_image']) ?>" alt="<?= esc($star['name']) ?>" loading="lazy" decoding="async">
+            <span class="featured-caption"><span class="display"><?= esc($star['name']) ?></span><span><?= fox_price($star['effective_price']) ?></span></span>
+        </a>
+        <div class="featured-side">
+            <header>
+                <h2 class="display">The <em>featured</em> edit</h2>
+                <a class="fox-link" href="/collections">All collections</a>
+            </header>
+            <div class="featured-four">
+                <?php foreach (array_slice($featured, 1, 4) as $product): ?><?= $card($product) ?><?php endforeach; ?>
             </div>
-            <a href="/shop" class="btn-fox btn-fox-outline-dark">Explore All</a>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.5rem;">
-            <?php foreach ($navCategories as $cat): ?>
-                <a href="/category/<?= esc($cat['slug']) ?>" style="display:block;position:relative;aspect-ratio:4/5;overflow:hidden;background:#24221E;">
-                    <img src="<?= esc($cat['image_path'] ?: '/assets/images/branding/placeholder-garment.png') ?>" alt="<?= esc($cat['name']) ?>" style="width:100%;height:100%;object-fit:cover;transition:transform 0.7s ease;" loading="lazy">
-                    <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(16,16,15,0.86) 100%);display:flex;align-items:flex-end;padding:1.35rem;">
-                        <div>
-                            <div style="font-family:var(--font-display);font-size:1.6rem;color:var(--fox-ivory);"><?= esc($cat['name']) ?></div>
-                            <span style="font-size:0.68rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--fox-gold-light);">Explore →</span>
-                        </div>
-                    </div>
-                </a>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</section>
-
-<!-- 9. TRENDING -->
-<section class="fox-section surface-charcoal">
-    <div class="container">
-        <div class="fox-section-header">
-            <div>
-                <span class="eyebrow">IN DEMAND</span>
-                <h2 class="section-title">THE <em>CURRENT</em> EDIT.</h2>
-            </div>
-            <a href="/trending" class="btn-fox btn-fox-outline">View Trending</a>
-        </div>
-        <div class="fox-product-grid">
-            <?php foreach ($trending as $product): ?>
-                <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds]) ?>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</section>
-
-<!-- 10. BEST SELLERS -->
-<section class="fox-section surface-obsidian">
-    <div class="container">
-        <div class="fox-section-header">
-            <div>
-                <span class="eyebrow">CLIENT FAVOURITES</span>
-                <h2 class="section-title">THE <em>SIGNATURE</em> SELECTION.</h2>
-            </div>
-            <a href="/best-sellers" class="btn-fox btn-fox-outline">View Best Sellers</a>
-        </div>
-        <div class="fox-product-grid">
-            <?php foreach ($bestSellers as $product): ?>
-                <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds]) ?>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</section>
-
-<!-- 11. THE PRICE EDIT -->
-<?php if (! empty($offers)): ?>
-<section class="fox-section surface-stone">
-    <div class="container">
-        <div class="fox-section-header">
-            <div>
-                <span class="eyebrow"><?= esc($priceEdit['eyebrow'] ?? 'CURATED VALUE') ?></span>
-                <h2 class="section-title"><?= esc($priceEdit['title'] ?? 'THE PRICE EDIT.') ?></h2>
-            </div>
-            <a href="/offers" class="btn-fox btn-fox-dark">View Offers</a>
-        </div>
-        <div class="fox-product-grid">
-            <?php foreach ($offers as $product): ?>
-                <?= view('components/product_card', ['product' => $product, 'wishlistProductIds' => $wishlistProductIds]) ?>
-            <?php endforeach; ?>
         </div>
     </div>
 </section>
 <?php endif; ?>
 
-<!-- 12. SHOP THE LOOK -->
-<section class="fox-section surface-obsidian">
-    <div class="container fox-editorial-split">
-        <div class="fox-editorial-media">
-            <img src="<?= esc($shopLook['image_desktop'] ?? '/assets/images/homepage/shop-the-look.jpg') ?>" alt="Shop the Look" loading="lazy">
-        </div>
-        <div>
-            <span class="eyebrow"><?= esc($shopLook['eyebrow'] ?? 'LOOKBOOK 01') ?></span>
-            <h2 class="section-title"><?= esc($shopLook['title'] ?? 'DRESSED WITH DISTINCTION.') ?></h2>
-            <p style="color:var(--fox-stone);margin-bottom:2rem;">
-                <?= esc($shopLook['body_text'] ?? 'Inspect each piece from our signature courtyard look.') ?>
-            </p>
-            <div style="display:flex;flex-direction:column;gap:1rem;">
-                <?php foreach ($lookProducts as $lp): ?>
-                    <a href="/product/<?= esc($lp['slug']) ?>" style="display:flex;align-items:center;gap:1rem;padding:0.85rem;border:1px solid var(--fox-border-dark);background:var(--fox-charcoal);">
-                        <img src="<?= esc($lp['main_image']) ?>" alt="" style="width:64px;height:80px;object-fit:cover;">
-                        <div style="flex:1;">
-                            <div style="font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--fox-gold);"><?= esc($lp['category_name']) ?></div>
-                            <div style="font-size:0.96rem;font-weight:500;"><?= esc($lp['name']) ?></div>
-                        </div>
-                        <div style="font-weight:600;color:var(--fox-gold-light);"><?= fox_price($lp['effective_price']) ?></div>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </div>
+<!-- STYLE STUDIO -->
+<section class="studio-intro container" data-reveal>
+    <p class="fox-label"><?= esc($studioSec['eyebrow'] ?? 'FOX Style Studio') ?></p>
+    <h2 class="display"><?= esc($studioSec['title'] ?? 'Three pieces, your way') ?></h2>
+    <p><?= esc($studioSec['body_text'] ?? '') ?></p>
 </section>
+<?= view('style-studio/widget', ['studioData' => $studioData, 'isLoggedIn' => (bool) $customerUser]) ?>
 
-<!-- 13. BRAND PHILOSOPHY -->
-<section class="fox-section surface-charcoal">
-    <div class="container fox-editorial-split">
-        <div>
-            <span class="eyebrow"><?= esc($story['eyebrow'] ?? 'PHILOSOPHY') ?></span>
-            <h2 class="section-title"><?= esc($story['title'] ?? "IT'S NOT JUST WHAT YOU WEAR.") ?></h2>
-            <p style="color:var(--fox-stone);max-width:480px;margin-bottom:2rem;">
-                <?= esc($story['body_text'] ?? '') ?>
-            </p>
-            <a href="<?= esc($story['cta_primary_url'] ?? '/about') ?>" class="btn-fox btn-fox-outline">
-                <?= esc($story['cta_primary_text'] ?? 'Read Our Story') ?>
+<!-- SHOP BY CATEGORY: expanding panels -->
+<section class="section">
+    <header class="section-head container">
+        <h2 class="display">Shop by <em>category</em></h2>
+        <a class="fox-link" href="/shop#catalogue">Everything</a>
+    </header>
+    <div class="cats container">
+        <?php foreach ($navCategories as $cat): ?>
+            <a class="cat" href="/category/<?= esc($cat['slug']) ?>">
+                <img src="<?= esc($cat['image_path'] ?: '/assets/images/homepage/collection-intro.jpg') ?>" alt="" loading="lazy" decoding="async">
+                <span class="cat-name"><?= esc($cat['name']) ?></span>
+                <span class="cat-count"><?= (int) ($categoryCounts[$cat['id']] ?? 0) ?></span>
             </a>
+        <?php endforeach; ?>
+    </div>
+</section>
+
+<!-- TRENDING: grid -->
+<?php if ($trending): ?>
+<section class="section is-tint">
+    <header class="section-head container">
+        <h2 class="display">Trending <em>now</em></h2>
+        <a class="fox-link" href="/trending">View all</a>
+    </header>
+    <div class="container fox-grid">
+        <?php foreach ($trending as $product): ?><?= $card($product) ?><?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- BEST SELLERS: numbered index -->
+<?php if ($bestSellers): ?>
+<section class="section">
+    <div class="container ranked">
+        <header>
+            <p class="fox-label">Most chosen</p>
+            <h2 class="display">Best <em>sellers</em></h2>
+            <a class="fox-link" href="/best-sellers">View all</a>
+        </header>
+        <ol class="ranked-list">
+            <?php foreach ($bestSellers as $i => $product): ?>
+                <li data-reveal>
+                    <a href="/product/<?= esc($product['slug']) ?>">
+                        <span class="ranked-no"><?= str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
+                        <span class="ranked-name"><?= esc($product['name']) ?><small><?= esc($product['category_name']) ?></small></span>
+                        <span class="ranked-img"><img src="<?= esc($product['main_image']) ?>" alt="" loading="lazy" decoding="async"></span>
+                        <span class="ranked-price"><?= fox_price($product['effective_price']) ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- SHOP THE LOOK -->
+<?php if ($looks): ?>
+<section class="section is-dark">
+    <header class="section-head container">
+        <div>
+            <p class="fox-label"><?= esc($shopLook['eyebrow'] ?? 'Shop the look') ?></p>
+            <h2 class="display"><?= esc($shopLook['title'] ?? 'Put together, not dressed up') ?></h2>
         </div>
-        <div class="fox-editorial-media">
-            <img src="<?= esc($story['image_desktop'] ?? '/assets/images/homepage/brand-philosophy.jpg') ?>" alt="Craftsmanship" loading="lazy">
+        <p><?= esc($shopLook['body_text'] ?? '') ?></p>
+    </header>
+    <div class="container looks">
+        <?php foreach ($looks as $i => $look): ?>
+            <article class="look" data-reveal>
+                <div class="look-stack">
+                    <?php foreach ($look['pieces'] as $piece): ?>
+                        <a class="look-piece is-<?= esc($piece['slot'], 'attr') ?>" href="/product/<?= esc($piece['product_slug']) ?>">
+                            <img src="<?= esc($piece['transparent_image_path']) ?>" alt="<?= esc($piece['product_name']) ?>" loading="lazy" decoding="async">
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+                <h3 class="display"><?= esc($look['title']) ?></h3>
+                <p><?= esc($look['description']) ?></p>
+                <div class="look-foot">
+                    <span><?= fox_price(array_sum(array_column($look['pieces'], 'effective_price'))) ?></span>
+                    <button type="button" class="fox-link" data-open-look="<?= esc(implode(',', array_column($look['pieces'], 'studio_item_id')), 'attr') ?>">Open in the Studio</button>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- PHILOSOPHY -->
+<section class="philosophy">
+    <div class="container">
+        <p class="fox-label"><?= esc($story['eyebrow'] ?? 'Our way') ?></p>
+        <h2 class="display" data-reveal><?= esc($story['title'] ?? 'Fewer pieces. Better company.') ?></h2>
+        <div class="philosophy-foot" data-reveal>
+            <p><?= esc($story['body_text'] ?? '') ?></p>
+            <a class="fox-link" href="<?= esc($story['cta_primary_url'] ?? '/about') ?>"><?= esc($story['cta_primary_text'] ?? 'About the house') ?></a>
         </div>
     </div>
 </section>
 
-<!-- 14. CLIENT TESTIMONIALS -->
-<section class="fox-section surface-ivory">
-    <div class="container">
-        <div style="text-align:center;max-width:600px;margin:0 auto 3.5rem;">
-            <span class="eyebrow">CLIENT NOTES</span>
-            <h2 class="section-title">Words from the <em>Wardrobe</em></h2>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2rem;">
-            <?php foreach ($testimonials as $tm): ?>
-                <blockquote style="margin:0;padding:2rem;border:1px solid var(--fox-border-light);background:#FAF6EE;">
-                    <div style="color:var(--fox-bronze);margin-bottom:0.85rem;">★★★★★</div>
-                    <p style="font-family:var(--font-display);font-size:1.35rem;line-height:1.4;margin:0 0 1.25rem;">
-                        “<?= esc($tm['quote']) ?>”
-                    </p>
-                    <footer style="font-size:0.78rem;letter-spacing:0.14em;text-transform:uppercase;color:#6E675C;">
-                        <?= esc($tm['customer_name']) ?> — <?= esc($tm['customer_location']) ?>
-                    </footer>
-                </blockquote>
-            <?php endforeach; ?>
+<!-- NEWSLETTER -->
+<section class="subscribe">
+    <div class="container subscribe-grid">
+        <h2 class="display">Stay in the <em>loop</em></h2>
+        <div>
+            <p>Hear about new pieces and edits before they reach the rail.</p>
+            <form class="fox-newsletter is-large" novalidate>
+                <input type="email" name="email" placeholder="Your email address" aria-label="Email address" required>
+                <button type="submit">Subscribe</button>
+            </form>
         </div>
     </div>
 </section>

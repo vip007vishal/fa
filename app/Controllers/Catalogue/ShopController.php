@@ -76,10 +76,20 @@ class ShopController extends BaseStoreController
             $studioService = new StyleStudioService($this->db);
             $lockProdId = $this->request->getGet('lock_product') ? (int) $this->request->getGet('lock_product') : null;
             $studioData = $studioService->getStudioData($lockProdId, $initialSlot);
+
+            $code = (string) $this->request->getGet('look');
+            if ($code !== '' && ($look = $studioService->getSavedLookByCode($code))) {
+                $studioData['restore'] = array_intersect_key($look, array_flip([
+                    'top_item_id', 'top_variant_id', 'bottom_item_id', 'bottom_variant_id',
+                    'footwear_item_id', 'footwear_variant_id', 'theme_id', 'title',
+                ]));
+            }
         }
 
-        $colours = $this->db->table('product_colours')->orderBy('sort_order', 'ASC')->get()->getResultArray();
-        $sizes   = $this->db->table('product_sizes')->orderBy('sort_order', 'ASC')->get()->getResultArray();
+        // Only offer colours and sizes that a published product actually carries.
+        $usedBy = static fn (string $column): string => 'id IN (SELECT pv.' . $column . ' FROM product_variants pv JOIN products p ON p.id = pv.product_id WHERE pv.is_active = 1 AND p.is_published = 1)';
+        $colours = $this->db->table('product_colours')->where($usedBy('colour_id'), null, false)->orderBy('sort_order', 'ASC')->get()->getResultArray();
+        $sizes   = $this->db->table('product_sizes')->where($usedBy('size_id'), null, false)->orderBy('sort_order', 'ASC')->get()->getResultArray();
 
         return view('catalogue/shop', $this->storeViewData([
             'pageTitle'  => $heading . ' — FOX APPARELS',
@@ -92,6 +102,7 @@ class ShopController extends BaseStoreController
             'sizes'      => $sizes,
             'filters'    => $filters,
             'showStudio' => $showStudio,
+            'loadStudio' => $showStudio && $studioData !== null,
             'studioData' => $studioData,
         ]));
     }
@@ -103,9 +114,10 @@ class ShopController extends BaseStoreController
         $category = $catSlug ? $this->db->table('categories')->where('slug', $catSlug)->get()->getRowArray() : null;
 
         $result = $this->queryFilteredProducts($mode, $category, $this->request->getGet());
+        $wishlist = $this->storeViewData()['wishlistProductIds'];
         $html = '';
         foreach ($result['products'] as $p) {
-            $html .= view('components/product_card', ['product' => $p, 'wishlistProductIds' => $this->storeViewData()['wishlistProductIds']]);
+            $html .= view('components/product_card', ['product' => $p, 'wishlistProductIds' => $wishlist], ['saveData' => false]);
         }
 
         return fox_json(true, 'Filtered', [
@@ -132,6 +144,19 @@ class ShopController extends BaseStoreController
         if ($mode === 'trending')     $builder->where('p.is_trending', 1);
         if ($mode === 'best-sellers') $builder->where('p.is_best_seller', 1);
         if ($mode === 'offers' || ! empty($filters['on_sale'])) $builder->where('p.is_on_sale', 1);
+
+        $q = trim((string) ($filters['q'] ?? ''));
+        if ($q !== '') {
+            $builder->groupStart()
+                ->like('p.name', $q)
+                ->orLike('p.sku', $q)
+                ->orLike('p.search_keywords', $q)
+                ->orLike('c.name', $q)
+                ->groupEnd();
+        }
+        if (! empty($filters['in_stock'])) {
+            $builder->where('EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = 1 AND (pv.stock_on_hand - pv.reserved_stock) > 0)', null, false);
+        }
 
         if (! empty($filters['colour'])) {
             $builder->where('EXISTS (SELECT 1 FROM product_variants pv JOIN product_colours pc ON pc.id = pv.colour_id WHERE pv.product_id = p.id AND pc.slug = ' . $this->db->escape($filters['colour']) . ')', null, false);
@@ -200,6 +225,7 @@ class ShopController extends BaseStoreController
                     ->select('p.*, c.name AS category_name, c.slug AS category_slug')
                     ->join('categories c', 'c.id = p.category_id')
                     ->where('p.is_published', 1)
+                    ->where('p.deleted_at IS NULL')
                     ->where('p.studio_slot', $os)
                     ->orderBy('p.is_featured', 'DESC')
                     ->limit(2)
@@ -209,7 +235,20 @@ class ShopController extends BaseStoreController
             }
         }
 
+        $related = $this->hydrateProducts($this->db->table('products p')
+            ->select('p.*, c.name AS category_name, c.slug AS category_slug')
+            ->join('categories c', 'c.id = p.category_id')
+            ->where('p.is_published', 1)
+            ->where('p.deleted_at IS NULL')
+            ->where('p.category_id', $product['category_id'])
+            ->where('p.id !=', $product['id'])
+            ->orderBy('p.views_count', 'DESC')
+            ->limit(4)
+            ->get()
+            ->getResultArray());
+
         return view('product/detail', $this->storeViewData([
+            'related'      => $related,
             'pageTitle'    => $product['name'] . ' — FOX APPARELS',
             'metaDesc'     => $product['short_description'],
             'product'      => $hydrated,

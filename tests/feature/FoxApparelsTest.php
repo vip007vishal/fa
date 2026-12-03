@@ -24,34 +24,75 @@ class FoxApparelsTest extends CIUnitTestCase
 
     public function testProductDetailPageLoads(): void
     {
-        $res = $this->get('/product/obsidian-linen-shirt');
+        $res = $this->get('/product/nappa-zip-jacket');
         $res->assertStatus(200);
-        $res->assertSee('Obsidian Tailored Linen Shirt');
-        $res->assertSee('Style This With FOX Studio');
+        $res->assertSee('Nappa Zip Jacket');
+        $res->assertSee('Style this in the Studio');
     }
 
-    public function testStyleStudioHasAllThreeSlotsAndLuxuryThemesOnly(): void
+    public function testStyleStudioUsesRealGarmentAssets(): void
+    {
+        $data = (new StyleStudioService())->getStudioData();
+
+        $this->assertGreaterThanOrEqual(8, count($data['slots']['top']));
+        $this->assertGreaterThanOrEqual(11, count($data['slots']['bottom']));
+        $this->assertGreaterThanOrEqual(14, count($data['slots']['footwear']));
+        $this->assertCount(6, $data['themes']);
+
+        foreach ($data['slots'] as $items) {
+            foreach ($items as $item) {
+                $this->assertStringStartsWith('/assets/images/garments/', $item['transparent_image_path']);
+                $this->assertFileExists(FCPATH . ltrim($item['transparent_image_path'], '/'));
+                $this->assertNotEmpty($item['variants'], $item['product_name'] . ' has no sizes');
+            }
+        }
+    }
+
+    public function testBackdropContrastsWithTheOutfit(): void
+    {
+        $studio = new StyleStudioService();
+        $themes = $studio->getStudioData()['themes'];
+        $piece = static fn (string $lightness, string $family) => ['lightness' => $lightness, 'colour_family' => $family];
+
+        $black = $studio->evaluateTheme([$piece('dark', 'black'), $piece('dark', 'black'), $piece('dark', 'black')], $themes);
+        $this->assertSame('warm-ivory', $black['slug']);
+
+        $white = $studio->evaluateTheme([$piece('light', 'white'), $piece('light', 'beige'), $piece('light', 'white')], $themes);
+        $this->assertSame('deep-charcoal', $white['slug']);
+
+        $mixed = $studio->evaluateTheme([$piece('dark', 'black'), $piece('light', 'white'), $piece('medium', 'grey')], $themes);
+        $this->assertSame('pale-neutral', $mixed['slug']);
+    }
+
+    public function testShuffleRespectsLocksAndAudience(): void
     {
         $studio = new StyleStudioService();
         $data = $studio->getStudioData();
+        $slots = $data['slots'];
+        $start = ['top' => 0, 'bottom' => 0, 'footwear' => 0];
 
-        $this->assertGreaterThanOrEqual(12, count($data['slots']['top']));
-        $this->assertGreaterThanOrEqual(12, count($data['slots']['bottom']));
-        $this->assertGreaterThanOrEqual(12, count($data['slots']['footwear']));
-        $this->assertCount(7, $data['themes']);
+        for ($i = 0; $i < 15; $i++) {
+            $res = $studio->shuffleOutfit($data, $start, ['top' => true], null, null, [], 'men');
+            $this->assertSame(0, $res['indices']['top']);
+            foreach (['bottom', 'footwear'] as $slot) {
+                $picked = $slots[$slot][$res['indices'][$slot]];
+                $this->assertContains($picked['audience'], ['men', 'unisex']);
+                $this->assertTrue($picked['in_stock']);
+            }
+        }
+    }
 
-        // Contrast-aware test: 2 dark garments should choose Warm Ivory or Champagne Stone
-        $darkTop    = ['lightness' => 'dark', 'colour_family' => 'black'];
-        $darkBottom = ['lightness' => 'dark', 'colour_family' => 'charcoal'];
-        $darkFoot   = ['lightness' => 'dark', 'colour_family' => 'black'];
-        $theme = $studio->evaluateTheme([$darkTop, $darkBottom, $darkFoot], $data['themes']);
-        $this->assertContains($theme['slug'], ['warm-ivory', 'champagne-stone']);
+    public function testSavedLookRejectsAMismatchedSize(): void
+    {
+        $slots = (new StyleStudioService())->getStudioData()['slots'];
+        $payload = [];
+        foreach (['top', 'bottom', 'footwear'] as $slot) {
+            $payload[$slot . '_item_id'] = $slots[$slot][0]['studio_item_id'];
+        }
+        $payload['top_variant_id'] = $slots['bottom'][0]['variants'][0]['id'];
 
-        // Light garments should choose Obsidian or Charcoal
-        $lightTop    = ['lightness' => 'light', 'colour_family' => 'white'];
-        $lightBottom = ['lightness' => 'light', 'colour_family' => 'beige'];
-        $themeLight  = $studio->evaluateTheme([$lightTop, $lightBottom], $data['themes']);
-        $this->assertContains($themeLight['slug'], ['obsidian-studio', 'charcoal-studio']);
+        $res = (new StyleStudioService())->saveLook(1, 'phpunit', $payload);
+        $this->assertFalse($res['success']);
     }
 
     public function testTransactionalAddLookAndPreventOverselling(): void
@@ -60,9 +101,19 @@ class FoxApparelsTest extends CIUnitTestCase
         $studio = new StyleStudioService($db);
         $data = $studio->getStudioData();
 
-        $topVar  = (int) $data['slots']['top'][0]['variants'][0]['id'];
-        $botVar  = (int) $data['slots']['bottom'][0]['variants'][0]['id'];
-        $footVar = (int) $data['slots']['footwear'][0]['variants'][0]['id'];
+        $firstSellable = static function (array $items): int {
+            foreach ($items as $item) {
+                foreach ($item['variants'] as $variant) {
+                    if ($variant['available_stock'] > 1) {
+                        return (int) $variant['id'];
+                    }
+                }
+            }
+            return 0;
+        };
+        $topVar  = $firstSellable($data['slots']['top']);
+        $botVar  = $firstSellable($data['slots']['bottom']);
+        $footVar = $firstSellable($data['slots']['footwear']);
 
         $cartService = new CartService($db);
         $sessId = 'phpunit-session-' . bin2hex(random_bytes(4));

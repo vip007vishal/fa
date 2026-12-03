@@ -1,19 +1,27 @@
 <?= $this->extend('layouts/storefront') ?>
 <?= $this->section('content') ?>
-<section class="fox-section surface-obsidian">
-    <div class="container" style="max-width:860px;">
-        <a href="/account/orders" style="font-size:0.78rem;color:var(--fox-gold);">&larr; Back to Orders</a>
-        <h1 class="section-title" style="margin-top:0.5rem;">Order <?= esc($order['order_reference']) ?></h1>
-        <p style="color:var(--fox-stone);">Status: <strong><?= esc(strtoupper(str_replace('_', ' ', $order['status']))) ?></strong> &middot; Total: <?= fox_price($order['total_amount']) ?></p>
+<section class="page">
+    <div class="container page-narrow">
+        <nav class="crumbs"><a href="/account">Account</a><a href="/account/orders">Orders</a><span><?= esc($order['order_reference']) ?></span></nav>
+        <header class="page-head">
+            <h1 class="display"><?= esc($order['order_reference']) ?></h1>
+            <p><span class="status"><?= esc(ucwords(str_replace('_', ' ', $order['status']))) ?></span> &middot; Total <?= fox_price($order['total_amount']) ?></p>
+        </header>
 
-        <div style="border:1px solid var(--fox-border-dark);background:var(--fox-charcoal);padding:1.75rem;margin-top:1.5rem;">
+        <ul class="rows">
             <?php foreach ($items as $it): ?>
-                <div style="display:flex;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--fox-border-dark);">
-                    <span><?= esc($it['product_name']) ?> (<?= esc($it['colour_name']) ?> / <?= esc($it['size_name']) ?>) &times; <?= (int) $it['quantity'] ?></span>
-                    <span><?= fox_price($it['line_total']) ?></span>
-                </div>
+                <li><span><?= esc($it['product_name']) ?><small><?= esc($it['colour_name']) ?>, <?= esc($it['size_name']) ?> &times; <?= (int) $it['quantity'] ?></small></span><strong><?= fox_price($it['line_total']) ?></strong></li>
             <?php endforeach; ?>
-        </div>
+        </ul>
+
+        <?php if (! empty($history)): ?>
+            <h2 class="sub is-spaced">Progress</h2>
+            <ol class="timeline">
+                <?php foreach ($history as $h): ?>
+                    <li><strong><?= esc(ucwords(str_replace('_', ' ', $h['to_status']))) ?></strong><span><?= esc($h['note']) ?></span><small><?= esc(date('d M Y, h:i A', strtotime($h['created_at']))) ?></small></li>
+                <?php endforeach; ?>
+            </ol>
+        <?php endif; ?>
     </div>
 </section>
 <?= $this->endSection() ?>

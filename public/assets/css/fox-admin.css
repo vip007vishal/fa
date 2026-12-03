@@ -1,17 +1,17 @@
 /* ==========================================================================
    FOX APPARELS — ADMINISTRATION PANEL
-   Deep Charcoal Sidebar + Warm Ivory Content + Antique Gold Accents
+   Charcoal sidebar, ivory content, champagne accents
    ========================================================================== */
 
 :root {
-    --adm-sidebar: #181714;
-    --adm-bg: #F6F1E7;
+    --adm-sidebar: #171715;
+    --adm-bg: #F5F2EA;
     --adm-card: #FFFFFF;
-    --adm-ink: #1C1A16;
-    --adm-muted: #706A5E;
-    --adm-gold: #B69A61;
-    --adm-gold-dark: #806B49;
-    --adm-border: #E2DACB;
+    --adm-ink: #171715;
+    --adm-muted: #696962;
+    --adm-gold: #C3AE7D;
+    --adm-gold-dark: #44443F;
+    --adm-border: #DCDAD1;
     --adm-danger: #B33A2B;
     --adm-success: #2F6E49;
 }
@@ -30,15 +30,15 @@ body.fox-admin-body {
 .adm-sidebar {
     width: 260px;
     background-color: var(--adm-sidebar);
-    color: #F2EBDD;
+    color: #F5F2EA;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    border-right: 1px solid #2E2B24;
+    border-right: 1px solid #33342F;
 }
 .adm-brand {
     padding: 1.5rem 1.4rem;
-    border-bottom: 1px solid #2E2B24;
+    border-bottom: 1px solid #33342F;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -47,7 +47,7 @@ body.fox-admin-body {
     font-family: 'Cormorant Garamond', serif;
     font-size: 1.25rem;
     letter-spacing: 0.2em;
-    color: #F2EBDD;
+    color: #F5F2EA;
 }
 .adm-brand-sub {
     font-size: 0.65rem;
@@ -65,7 +65,7 @@ body.fox-admin-body {
     font-size: 0.64rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: #958D81;
+    color: #9A9A92;
     padding: 1rem 0.75rem 0.4rem;
 }
 .adm-nav-link {
@@ -73,7 +73,7 @@ body.fox-admin-body {
     align-items: center;
     gap: 0.65rem;
     padding: 0.6rem 0.85rem;
-    color: #D8C9AE;
+    color: #DCDAD1;
     text-decoration: none;
     border-radius: 4px;
     font-size: 0.86rem;
@@ -82,7 +82,7 @@ body.fox-admin-body {
 .adm-nav-link:hover,
 .adm-nav-link.is-active {
     background-color: rgba(182, 154, 97, 0.15);
-    color: #D6BD85;
+    color: #D6C69F;
 }
 
 .adm-main {
@@ -171,14 +171,14 @@ table.adm-table td {
     border-radius: 3px;
 }
 .adm-btn-primary {
-    background: #181714;
-    border-color: #181714;
-    color: #F2EBDD;
+    background: #171715;
+    border-color: #171715;
+    color: #F5F2EA;
 }
 .adm-btn-gold {
     background: var(--adm-gold);
     border-color: var(--adm-gold);
-    color: #10100F;
+    color: #111210;
 }
 .adm-btn-sm { padding: 0.35rem 0.7rem; font-size: 0.72rem; }
 
@@ -190,10 +190,10 @@ table.adm-table td {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     border-radius: 2px;
-    background: #EFE9DC;
+    background: #EEECE5;
     color: var(--adm-ink);
 }
-.adm-badge-gold { background: rgba(182, 154, 97, 0.2); color: #6E582C; }
+.adm-badge-gold { background: rgba(182, 154, 97, 0.2); color: #44443F; }
 .adm-badge-success { background: rgba(47, 110, 73, 0.14); color: var(--adm-success); }
 .adm-badge-danger { background: rgba(179, 58, 43, 0.14); color: var(--adm-danger); }
 
@@ -217,3 +217,7 @@ table.adm-table td {
     .adm-sidebar { width: 100%; }
     .adm-form-grid { grid-template-columns: 1fr; }
 }
+
+.adm-check { display: flex; align-items: center; gap: .4rem; font-weight: 400; }
+.adm-mapping { min-width: 460px; padding-top: .8rem; }
+.adm-content details summary { cursor: pointer; font-weight: 600; }

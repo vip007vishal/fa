@@ -103,6 +103,7 @@ class StyleStudioService
                 'product_slug'           => $item['product_slug'],
                 'category_name'          => $item['category_name'],
                 'slot'                   => $item['slot'],
+                'audience'               => $item['audience'] ?? 'unisex',
                 'transparent_image_path' => $item['transparent_image_path'],
                 'webp_image_path'        => $item['webp_image_path'],
                 'dominant_colour_hex'    => $item['dominant_colour_hex'],
@@ -154,8 +155,8 @@ class StyleStudioService
     }
 
     /**
-     * Contrast-aware deterministic luxury background selector.
-     * Ensures black garments never disappear on obsidian and white garments never disappear on ivory.
+     * Contrast-aware, deterministic backdrop selector within the ivory/charcoal system.
+     * Mirrored by autoTheme() in public/assets/js/fox-studio.js.
      */
     public function evaluateTheme(array $selectedItems, array $themes): ?array
     {
@@ -163,69 +164,55 @@ class StyleStudioService
             return null;
         }
 
-        $themeBySlug = [];
-        foreach ($themes as $t) {
-            $themeBySlug[$t['slug']] = $t;
-        }
-
-        $darkCount  = 0;
-        $lightCount = 0;
-        $warmCount  = 0;
+        $bySlug = array_column($themes, null, 'slug');
+        $count = $dark = $light = $black = $strong = 0;
 
         foreach ($selectedItems as $item) {
             if (! $item) {
                 continue;
             }
+            $count++;
             $lightness = $item['lightness'] ?? 'medium';
             $family    = strtolower($item['colour_family'] ?? '');
 
-            if ($lightness === 'dark') {
-                $darkCount++;
-            } elseif ($lightness === 'light') {
-                $lightCount++;
-            }
-
-            if (in_array($family, ['brown', 'tan', 'beige', 'olive', 'gold', 'espresso', 'camel', 'khaki'], true)) {
-                $warmCount++;
-            }
+            $dark  += $lightness === 'dark' ? 1 : 0;
+            $light += $lightness === 'light' ? 1 : 0;
+            $black += $lightness === 'dark' && in_array($family, ['black', 'navy'], true) ? 1 : 0;
+            $strong += in_array($family, ['burgundy', 'blue', 'yellow', 'gold', 'brown'], true) ? 1 : 0;
         }
 
-        // Priority contrast rules:
-        // 1. Majority dark garments (e.g., black shirt + dark trousers) -> Warm Ivory or Champagne Stone
-        if ($darkCount >= 2 && $lightCount === 0) {
-            return $themeBySlug['warm-ivory'] ?? $themeBySlug['champagne-stone'] ?? $themes[0];
-        }
+        $slug = match (true) {
+            $light >= 2 && $dark === 0     => 'deep-charcoal',     // white / cream outfits
+            $dark >= 2 && $light === 0     => $black >= 2 ? 'warm-ivory' : 'soft-porcelain',
+            $dark >= 1 && $light >= 1      => 'pale-neutral',      // mixed contrast
+            $strong >= 2                   => 'warm-ivory',
+            default                        => $count > 1 ? 'subtle-champagne' : 'soft-porcelain',
+        };
 
-        // 2. Majority light garments (e.g., white shirt + cream chinos) -> Obsidian or Charcoal
-        if ($lightCount >= 2 && $darkCount === 0) {
-            return $themeBySlug['obsidian-studio'] ?? $themeBySlug['charcoal-studio'] ?? $themes[0];
-        }
-
-        // 3. Mixed dark + light -> Graphite or Smoked Espresso (good separation for both!)
-        if ($darkCount >= 1 && $lightCount >= 1) {
-            if ($warmCount >= 1 && isset($themeBySlug['smoked-espresso'])) {
-                return $themeBySlug['smoked-espresso'];
-            }
-            return $themeBySlug['graphite-studio'] ?? $themeBySlug['charcoal-studio'] ?? $themes[0];
-        }
-
-        // 4. Warm earth-toned medium outfits -> Charcoal or Smoked Espresso
-        if ($warmCount >= 2 && isset($themeBySlug['charcoal-studio'])) {
-            return $themeBySlug['charcoal-studio'];
-        }
-
-        return $themeBySlug['graphite-studio'] ?? $themes[0];
+        return $bySlug[$slug] ?? $themes[0];
     }
 
     /**
      * Smart outfit shuffle with compatibility scoring, lock support, and recent history avoidance.
      */
-    public function shuffleOutfit(array $studioData, array $currentIndices, array $locks, ?int $moodId = null, ?string $targetSlot = null, array $recentCombos = []): array
+    public function shuffleOutfit(array $studioData, array $currentIndices, array $locks, ?int $moodId = null, ?string $targetSlot = null, array $recentCombos = [], ?string $audience = null): array
     {
         $slots = $studioData['slots'];
         if (empty($slots['top']) || empty($slots['bottom']) || empty($slots['footwear'])) {
             return ['success' => false, 'message' => 'Studio catalogue is incomplete.'];
         }
+
+        if ($targetSlot !== null && ! isset($slots[$targetSlot])) {
+            return ['success' => false, 'message' => 'Unknown studio category.'];
+        }
+        if (! in_array($audience, ['women', 'men'], true)) {
+            $audience = null;
+        }
+        foreach (array_keys($slots) as $slot) {
+            $i = $currentIndices[$slot] ?? 0;
+            $currentIndices[$slot] = (is_numeric($i) && isset($slots[$slot][(int) $i])) ? (int) $i : 0;
+        }
+        $fits = static fn (array $item): bool => $audience === null || in_array($item['audience'] ?? 'unisex', ['unisex', $audience], true);
 
         $slotsToShuffle = $targetSlot ? [$targetSlot] : ['top', 'bottom', 'footwear'];
         $newIndices = $currentIndices;
@@ -249,7 +236,7 @@ class StyleStudioService
 
                 $pool = [];
                 foreach ($slots[$slot] as $idx => $item) {
-                    if (! $item['in_stock']) {
+                    if (! $item['in_stock'] || ! $fits($item)) {
                         continue;
                     }
                     // Avoid staying on the exact same item if others exist
@@ -278,7 +265,7 @@ class StyleStudioService
                 if (empty($pool)) {
                     // Fallback to any in-stock item
                     foreach ($slots[$slot] as $idx => $item) {
-                        if ($item['in_stock']) {
+                        if ($item['in_stock'] && $fits($item)) {
                             $pool[] = ['index' => $idx, 'weight' => 1, 'formality' => $item['formality']];
                         }
                     }
@@ -333,25 +320,41 @@ class StyleStudioService
     }
 
     /**
-     * Save a 3-piece look to MySQL and return share code.
+     * Save a 3-piece look. Every item must be an active piece in the right slot and
+     * every chosen variant must belong to that piece.
      */
-    public function saveLook(?int $userId, string $sessionId, array $data): array
+    public function saveLook(int $userId, string $sessionId, array $data): array
     {
+        $row = [];
+        foreach (['top', 'bottom', 'footwear'] as $slot) {
+            $item = $this->db->table('style_studio_items')
+                ->where('id', (int) ($data[$slot . '_item_id'] ?? 0))
+                ->where('slot', $slot)
+                ->where('is_active', 1)
+                ->get()
+                ->getRowArray();
+            if (! $item) {
+                return ['success' => false, 'message' => 'One of these pieces is no longer available.'];
+            }
+
+            $variantId = (int) ($data[$slot . '_variant_id'] ?? 0);
+            if ($variantId && ! $this->db->table('product_variants')->where('id', $variantId)->where('product_id', $item['product_id'])->countAllResults()) {
+                return ['success' => false, 'message' => 'A selected size does not match its piece.'];
+            }
+
+            $row[$slot . '_item_id']    = (int) $item['id'];
+            $row[$slot . '_variant_id'] = $variantId ?: null;
+        }
+
         $shareCode = strtoupper(bin2hex(random_bytes(4)));
-        $this->db->table('saved_looks')->insert([
-            'share_code'          => $shareCode,
-            'user_id'             => $userId,
-            'session_id'          => $sessionId,
-            'title'               => trim($data['title'] ?? 'My Signature Look'),
-            'top_item_id'         => (int) $data['top_item_id'],
-            'top_variant_id'      => ! empty($data['top_variant_id']) ? (int) $data['top_variant_id'] : null,
-            'bottom_item_id'      => (int) $data['bottom_item_id'],
-            'bottom_variant_id'   => ! empty($data['bottom_variant_id']) ? (int) $data['bottom_variant_id'] : null,
-            'footwear_item_id'    => (int) $data['footwear_item_id'],
-            'footwear_variant_id' => ! empty($data['footwear_variant_id']) ? (int) $data['footwear_variant_id'] : null,
-            'theme_id'            => ! empty($data['theme_id']) ? (int) $data['theme_id'] : null,
-            'mood_id'             => ! empty($data['mood_id']) ? (int) $data['mood_id'] : null,
-            'created_at'          => date('Y-m-d H:i:s'),
+        $this->db->table('saved_looks')->insert($row + [
+            'share_code' => $shareCode,
+            'user_id'    => $userId,
+            'session_id' => $sessionId,
+            'title'      => mb_substr(trim((string) ($data['title'] ?? '')), 0, 140) ?: 'My Look',
+            'theme_id'   => ! empty($data['theme_id']) ? (int) $data['theme_id'] : null,
+            'mood_id'    => ! empty($data['mood_id']) ? (int) $data['mood_id'] : null,
+            'created_at' => date('Y-m-d H:i:s'),
         ]);
 
         return [

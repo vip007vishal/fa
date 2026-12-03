@@ -1,21 +1,20 @@
 <?= $this->extend('layouts/storefront') ?>
 <?= $this->section('content') ?>
-<section class="fox-section surface-obsidian">
-    <div class="container">
-        <span class="eyebrow">ORDER HISTORY</span>
-        <h1 class="section-title">My Orders</h1>
-        <?php foreach ($orders as $o): ?>
-            <a href="/account/orders/<?= esc($o['order_reference']) ?>" style="display:flex;justify-content:space-between;padding:1.25rem;border:1px solid var(--fox-border-dark);background:var(--fox-charcoal);margin-bottom:1rem;">
-                <div>
-                    <div style="font-weight:600;"><?= esc($o['order_reference']) ?></div>
-                    <div style="font-size:0.8rem;color:var(--fox-grey);"><?= esc(date('d M Y, h:i A', strtotime($o['created_at']))) ?></div>
-                </div>
-                <div style="text-align:right;">
-                    <div style="color:var(--fox-gold-light);font-weight:600;"><?= fox_price($o['total_amount']) ?></div>
-                    <div style="font-size:0.75rem;text-transform:uppercase;"><?= esc(str_replace('_', ' ', $o['status'])) ?></div>
-                </div>
-            </a>
-        <?php endforeach; ?>
+<section class="page">
+    <div class="container page-narrow">
+        <header class="page-head"><h1 class="display">Your orders</h1></header>
+        <?php if (empty($orders)): ?>
+            <div class="blank"><p>No orders yet.</p><a href="/shop" class="fox-btn">Browse the shop</a></div>
+        <?php else: ?>
+            <ul class="rows">
+                <?php foreach ($orders as $o): ?>
+                    <li><a href="/account/orders/<?= esc($o['order_reference']) ?>">
+                        <span><?= esc($o['order_reference']) ?><small><?= esc(date('d M Y, h:i A', strtotime($o['created_at']))) ?> &middot; <?= esc(ucwords(str_replace('_', ' ', $o['status']))) ?></small></span>
+                        <strong><?= fox_price($o['total_amount']) ?></strong>
+                    </a></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </div>
 </section>
 <?= $this->endSection() ?>

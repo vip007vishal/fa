@@ -11,7 +11,7 @@
 
 <aside class="adm-sidebar">
     <div class="adm-brand">
-        <?= fox_emblem_svg('', '#B69A61') ?>
+        <?= fox_emblem_svg('', '#C3AE7D') ?>
         <div>
             <div class="adm-brand-title">FOX APPARELS</div>
             <div class="adm-brand-sub">Atelier Management</div>
@@ -37,9 +37,9 @@
         <a href="/admin/settings" class="adm-nav-link <?= ($activeNav ?? '') === 'settings' ? 'is-active' : '' ?>">Settings &amp; Logs</a>
     </nav>
 
-    <div style="padding:1rem 1.25rem;border-top:1px solid #2E2B24;font-size:0.78rem;">
-        <a href="/" target="_blank" style="color:#D6BD85;display:block;margin-bottom:0.5rem;">View Storefront ↗</a>
-        <a href="/admin/logout" style="color:#958D81;">Sign Out</a>
+    <div style="padding:1rem 1.25rem;border-top:1px solid #33342F;font-size:0.78rem;">
+        <a href="/" target="_blank" style="color:#D6C69F;display:block;margin-bottom:0.5rem;">View Storefront ↗</a>
+        <a href="/admin/logout" style="color:#9A9A92;">Sign Out</a>
     </div>
 </aside>
 

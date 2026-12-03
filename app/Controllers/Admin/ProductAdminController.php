@@ -43,6 +43,13 @@ class ProductAdminController extends BaseController
 
     public function store()
     {
+        // Only real images may reach the public folder.
+        $upload = $this->request->getFile('main_image');
+        if ($upload && $upload->getError() !== UPLOAD_ERR_NO_FILE
+            && ! $this->validate(['main_image' => 'uploaded[main_image]|is_image[main_image]|ext_in[main_image,jpg,jpeg,png,webp,avif]|mime_in[main_image,image/jpeg,image/png,image/webp,image/avif]|max_size[main_image,6144]'])) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
+        }
+
         $db  = Database::connect();
         $now = date('Y-m-d H:i:s');
         $name = trim((string) $this->request->getPost('name'));

@@ -146,7 +146,8 @@ class CartController extends BaseStoreController
             $payload['locks'] ?? ['top' => false, 'bottom' => false, 'footwear' => false],
             ! empty($payload['mood_id']) ? (int) $payload['mood_id'] : null,
             ! empty($payload['target_slot']) ? (string) $payload['target_slot'] : null,
-            $payload['recent_combos'] ?? []
+            $payload['recent_combos'] ?? [],
+            ! empty($payload['audience']) ? (string) $payload['audience'] : null
         );
 
         return fox_json($res['success'], $res['message'] ?? 'Shuffled', $res['success'] ? $res : [], [], $res['success'] ? 200 : 422);
@@ -162,13 +163,18 @@ class CartController extends BaseStoreController
 
     public function ajaxStudioSaveLook()
     {
+        $userId = $this->getCustomerId();
+        if (! $userId) {
+            return fox_json(false, 'Sign in to save this look.', ['login_url' => '/account/login'], [], 401);
+        }
+
         $payload = $this->request->getJSON(true) ?? [];
         if (empty($payload['top_item_id']) || empty($payload['bottom_item_id']) || empty($payload['footwear_item_id'])) {
             return fox_json(false, 'Incomplete look selection.', [], [], 422);
         }
 
         $studioService = new StyleStudioService($this->db);
-        $res = $studioService->saveLook($this->getCustomerId(), $this->getSessionKey(), $payload);
-        return fox_json(true, 'Look saved.', $res);
+        $res = $studioService->saveLook($userId, $this->getSessionKey(), $payload);
+        return fox_json($res['success'], $res['message'] ?? 'Look saved.', $res['success'] ? $res : [], [], $res['success'] ? 200 : 422);
     }
 }
