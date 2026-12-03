@@ -178,57 +178,36 @@
             tag.classList.add('is-on');
         }
 
-        // ---------- backdrop ----------
-        // Mirrors StyleStudioService::evaluateTheme() across all active DB themes.
-        function hexLuminance(hex) {
-            var h = String(hex || '').replace('#', '');
-            if (h.length !== 6) return 0.5;
-            var rgb = [0, 2, 4].map(function (i) {
-                var v = parseInt(h.slice(i, i + 2), 16) / 255;
-                return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        // ---------- backdrop: continuous light/dark cycle ----------
+        function buildThemeCycle(themeList) {
+            var active = (themeList || []).filter(function (t) { return Number(t.is_active) !== 0; });
+            if (!active.length) return [];
+            var bySlug = {};
+            active.forEach(function (t) { bySlug[t.slug] = t; });
+            var coreSeq = [
+                'warm-ivory', 'espresso-atelier', 'soft-porcelain', 'deep-charcoal',
+                'pale-neutral', 'near-black', 'subtle-champagne', 'espresso-atelier'
+            ];
+            var coreSet = {};
+            coreSeq.forEach(function (s) { coreSet[s] = true; });
+            var cycle = [];
+            coreSeq.forEach(function (s) { if (bySlug[s]) cycle.push(bySlug[s]); });
+
+            var extraLight = [], extraDark = [];
+            active.forEach(function (t) {
+                if (coreSet[t.slug]) return;
+                if (t.contrast_mode === 'light') extraLight.push(t);
+                else extraDark.push(t);
             });
-            return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+            var maxExtra = Math.max(extraLight.length, extraDark.length);
+            for (var i = 0; i < maxExtra; i++) {
+                if (extraLight[i]) cycle.push(extraLight[i]);
+                if (extraDark[i]) cycle.push(extraDark[i]);
+            }
+            return cycle.length ? cycle : active;
         }
-        function isWarmHex(hex) {
-            var h = String(hex || '').replace('#', '');
-            if (h.length !== 6) return false;
-            return (parseInt(h.slice(0, 2), 16) - parseInt(h.slice(4, 6), 16)) >= 12;
-        }
-        function autoTheme(indices) {
-            if (!themes.length) return null;
-            var dark = 0, light = 0, warm = 0, hash = 0;
-            SLOTS.forEach(function (s, idx) {
-                var it = slots[s][indices[s]];
-                if (!it) return;
-                if (it.lightness === 'dark') dark++;
-                if (it.lightness === 'light') light++;
-                if (['brown', 'beige', 'ivory', 'cream', 'gold', 'yellow', 'burgundy', 'camel', 'taupe'].indexOf((it.colour_family || '').toLowerCase()) > -1) warm++;
-                hash += Number(it.studio_item_id || it.id || (idx + 1)) * (idx + 7);
-            });
-
-            var targetLum = (light >= 2 && dark === 0) ? 0.02 : ((dark >= 2 && light === 0) ? 0.90 : 0.76);
-            var preferWarm = warm >= 1;
-            var scored = [];
-
-            themes.forEach(function (theme) {
-                var bgLum = hexLuminance(theme.bg_hex);
-                var txtLum = hexLuminance(theme.text_primary_hex);
-                var contrast = (Math.max(bgLum, txtLum) + 0.05) / (Math.min(bgLum, txtLum) + 0.05);
-                if (contrast < 3.0) return;
-
-                var score = 100 - Math.abs(bgLum - targetLum) * 90;
-                var tWarm = isWarmHex(theme.bg_hex);
-                if (preferWarm && tWarm) score += 8;
-                else if (!preferWarm && !tWarm) score += 6;
-                scored.push({ theme: theme, score: score });
-            });
-
-            if (!scored.length) return themes[0];
-            scored.sort(function (a, b) { return b.score - a.score; });
-            var top = scored[0].score;
-            var candidates = scored.filter(function (s) { return s.score >= top - 16; });
-            return candidates[hash % candidates.length].theme;
-        }
+        var themeCycle = buildThemeCycle(themes);
+        state.cycleIndex = 0;
 
         var appliedTheme = null;
         function applyTheme(theme) {
@@ -245,9 +224,22 @@
         }
 
         // A manually chosen backdrop always wins over the outfit.
-        function applyAutoTheme(indices) {
+        function applyAutoTheme(opts) {
             var manual = themes.find(function (t) { return Number(t.id) === state.manualTheme; });
-            applyTheme(manual || autoTheme(indices || state.index));
+            if (manual) {
+                applyTheme(manual);
+                return;
+            }
+            if (!themeCycle.length) return;
+            if (opts && opts.serverTheme) {
+                if (typeof opts.serverIndex === 'number') state.cycleIndex = opts.serverIndex;
+                applyTheme(opts.serverTheme);
+                return;
+            }
+            if (opts && opts.advance) {
+                state.cycleIndex = (state.cycleIndex + 1) % themeCycle.length;
+            }
+            applyTheme(themeCycle[state.cycleIndex]);
         }
 
         // ---------- audience ----------
@@ -299,13 +291,11 @@
         // ---------- shuffle ----------
         // Backdrop and reels start in the same frame. The destination images are decoded
         // first, but never waited on for long.
-        function spinRows(indices, targets) {
+        function spinRows(indices, targets, themeOpts) {
             var moves = [];
-            var outfit = { top: state.index.top, bottom: state.index.bottom, footwear: state.index.footwear };
             targets.forEach(function (slot) {
                 var position = state.visible[slot].indexOf(indices[slot]);
                 if (position === -1) return;
-                outfit[slot] = indices[slot];
                 moves.push({ slot: slot, position: position });
             });
 
@@ -313,7 +303,7 @@
             var patience = new Promise(function (resolve) { setTimeout(resolve, 220); });
 
             return Promise.race([ready, patience]).then(function () {
-                applyAutoTheme(outfit);
+                applyAutoTheme(themeOpts);
                 moves.forEach(function (m, order) { reel.spinTo(m.slot, m.position, order); });
             });
         }
@@ -341,7 +331,8 @@
                     mood_id: state.moodId,
                     target_slot: targetSlot,
                     recent_combos: state.recent,
-                    audience: state.audience
+                    audience: state.audience,
+                    theme_cycle_index: state.cycleIndex
                 })
             }).done(function (res) {
                 if (!res.success) {
@@ -354,7 +345,10 @@
                 // locks may have changed while the request was in flight
                 spinRows(res.data.indices, SLOTS.filter(function (s) {
                     return !state.locks[s] && (!targetSlot || targetSlot === s);
-                })).then(done, done);
+                }), {
+                    serverTheme: res.data.recommended_theme,
+                    serverIndex: typeof res.data.theme_cycle_index === 'number' ? res.data.theme_cycle_index : undefined
+                }).then(done, done);
             }).fail(function (xhr) {
                 window.FoxApp.toast((xhr.responseJSON && xhr.responseJSON.message) || 'Could not shuffle. Please reload the page.', true);
                 done();
@@ -370,7 +364,7 @@
                 var pool = state.visible[s].filter(function (i) { return slots[s][i].in_stock && i !== state.index[s]; });
                 indices[s] = pool.length ? pool[Math.floor(Math.random() * pool.length)] : state.index[s];
             });
-            spinRows(indices, SLOTS.filter(function (s) { return !state.locks[s]; }));
+            spinRows(indices, SLOTS.filter(function (s) { return !state.locks[s]; }), { advance: true });
             state.idleSince = Date.now();
         }
 
@@ -477,7 +471,7 @@
             state.sizePref.footwear = null;
             state.variant.footwear = null;
             mountRows();
-            applyAutoTheme();
+            applyAutoTheme({ advance: true });
             reel.intro();
         });
         $studio.on('change', '[data-mood]', function () {
@@ -487,6 +481,10 @@
         });
         $studio.on('click', '[data-theme]', function () {
             state.manualTheme = this.dataset.theme ? Number(this.dataset.theme) : null;
+            if (state.manualTheme) {
+                var idx = themeCycle.findIndex(function (t) { return Number(t.id) === state.manualTheme; });
+                if (idx > -1) state.cycleIndex = idx;
+            }
             $studio.find('[data-theme]').removeClass('is-active').attr('aria-pressed', 'false');
             $(this).addClass('is-active').attr('aria-pressed', 'true');
             applyAutoTheme();

@@ -54,7 +54,7 @@
         }
     </style>
 </head>
-<body class="<?= esc(trim(($bodyClass ?? '') . (! empty($studioHero) ? ' has-studio-hero' : '') . (! empty($arrivalsHero) ? ' has-fullscreen-arrivals' : '')), 'attr') ?>">
+<body class="<?= esc(trim(($bodyClass ?? '') . (! empty($studioHero) ? ' has-studio-hero' : '') . (! empty($arrivalsHero) ? ' has-fullscreen-arrivals' : '') . (! empty($fullscreenHero) ? ' has-fullscreen-hero' : '')), 'attr') ?>">
 <a class="fox-skip" href="#fox-main">Skip to content</a>
 
 <?php $path = trim(service('uri')->getPath(), '/'); ?>
@@ -69,8 +69,9 @@
         </a>
 
         <nav class="fox-nav" aria-label="Main navigation">
-            <?php foreach (['new-arrivals' => 'New in', 'shop' => 'Shop', 'collections' => 'Collections', 'offers' => 'Offers', 'about' => 'About'] as $href => $label): ?>
-                <a href="/<?= $href ?>" class="fox-nav-link<?= $path === $href ? ' is-active' : '' ?>"<?= $href === 'shop' ? ' data-mega aria-haspopup="true" aria-expanded="false" aria-controls="fox-mega-menu"' : '' ?>><?= $label ?></a>
+            <?php foreach (['' => 'Home', 'new-arrivals' => 'New in', 'shop' => 'Shop', 'collections' => 'Collections', 'accessories' => 'Accessories', 'offers' => 'Offers', 'about' => 'About'] as $href => $label): ?>
+                <?php $url = $href === '' ? '/' : '/' . $href; ?>
+                <a href="<?= $url ?>" class="fox-nav-link<?= $path === $href ? ' is-active' : '' ?>"<?= $href === 'shop' ? ' data-mega aria-haspopup="true" aria-expanded="false" aria-controls="fox-mega-menu"' : '' ?>><?= $label ?></a>
             <?php endforeach; ?>
         </nav>
 
@@ -150,10 +151,15 @@
             <div>
                 <div class="fox-label">Shop</div>
                 <ul class="fox-footer-links">
+                    <li><a href="/">Home</a></li>
                     <li><a href="/style-studio">Style Studio</a></li>
                     <li><a href="/new-arrivals">New arrivals</a></li>
-                    <?php foreach (array_slice($navCategories, 0, 6) as $c): ?>
-                        <li><a href="/category/<?= esc($c['slug']) ?>"><?= esc($c['name']) ?></a></li>
+                    <li><a href="/collections">Collections</a></li>
+                    <li><a href="/accessories">Accessories</a></li>
+                    <?php foreach (array_slice($navCategories, 0, 5) as $c): ?>
+                        <?php if ($c['slug'] !== 'accessories'): ?>
+                            <li><a href="/category/<?= esc($c['slug']) ?>"><?= esc($c['name']) ?></a></li>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </ul>
             </div>
@@ -210,12 +216,16 @@
         <button type="button" class="fox-close" data-close-drawers aria-label="Close">&times;</button>
     </div>
     <nav class="fox-drawer-nav">
+        <a href="/">Home</a>
         <a href="/style-studio">Style Studio</a>
         <a href="/shop">Shop</a>
         <a href="/new-arrivals">New in</a>
         <a href="/collections">Collections</a>
+        <a href="/accessories">Accessories</a>
         <?php foreach ($navCategories as $c): ?>
-            <a class="is-small" href="/category/<?= esc($c['slug']) ?>"><?= esc($c['name']) ?></a>
+            <?php if ($c['slug'] !== 'accessories'): ?>
+                <a class="is-small" href="/category/<?= esc($c['slug']) ?>"><?= esc($c['name']) ?></a>
+            <?php endif; ?>
         <?php endforeach; ?>
         <a href="/offers">Offers</a>
         <a class="is-small" href="/track-order">Track order</a>

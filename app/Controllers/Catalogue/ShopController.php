@@ -23,10 +23,63 @@ class ShopController extends BaseStoreController
 
     public function collections(): string
     {
-        $collections = $this->db->table('collections')->where('is_active', 1)->orderBy('sort_order', 'ASC')->get()->getResultArray();
+        $heroSection = $this->db->table('homepage_sections')
+            ->where('section_key', 'collections_hero')
+            ->get()
+            ->getRowArray();
+
+        $collections = $this->db->table('collections')
+            ->where('is_active', 1)
+            ->orderBy('sort_order', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $studioData = (new StyleStudioService($this->db))->getStudioData();
+        $pieces     = [];
+        foreach ($studioData['slots'] as $slotItems) {
+            foreach ($slotItems as $item) {
+                $pieces[(int) $item['studio_item_id']] = $item;
+            }
+        }
+        $themesById = array_column($studioData['themes'], null, 'id');
+        $moodsById  = array_column($studioData['moods'], null, 'id');
+
+        $outfits = [];
+        foreach ($studioData['curated'] as $co) {
+            $tId = (int) $co['top_item_id'];
+            $bId = (int) $co['bottom_item_id'];
+            $fId = (int) $co['footwear_item_id'];
+            if (! isset($pieces[$tId], $pieces[$bId], $pieces[$fId])) {
+                continue;
+            }
+            $top      = $pieces[$tId];
+            $bottom   = $pieces[$bId];
+            $footwear = $pieces[$fId];
+            $total    = (float) $top['effective_price'] + (float) $bottom['effective_price'] + (float) $footwear['effective_price'];
+            $outfits[] = $co + [
+                'top'            => $top,
+                'bottom'         => $bottom,
+                'footwear'       => $footwear,
+                'combined_price' => $total,
+                'theme'          => ! empty($co['theme_id']) ? ($themesById[(int) $co['theme_id']] ?? null) : null,
+                'mood'           => ! empty($co['mood_id']) ? ($moodsById[(int) $co['mood_id']] ?? null) : null,
+                'item_ids_param' => $tId . ',' . $bId . ',' . $fId,
+            ];
+        }
+
+        $categories = $this->db->table('categories')
+            ->where('is_active', 1)
+            ->orderBy('sort_order', 'ASC')
+            ->get()
+            ->getResultArray();
+
         return view('catalogue/collections', $this->storeViewData([
-            'pageTitle'   => 'Collections — FOX APPARELS',
-            'collections' => $collections,
+            'pageTitle'      => 'Collections — FOX APPARELS',
+            'fullscreenHero' => (int) ($heroSection['is_active'] ?? 1) === 1,
+            'heroSection'    => $heroSection,
+            'collections'    => $collections,
+            'outfits'        => $outfits,
+            'categories'     => $categories,
         ]));
     }
 
@@ -52,6 +105,55 @@ class ShopController extends BaseStoreController
             'pageTitle'  => $col['name'] . ' — FOX APPARELS',
             'collection' => $col,
             'products'   => $this->hydrateProducts($products),
+        ]));
+    }
+
+    public function accessories(): string
+    {
+        $heroSection = $this->db->table('homepage_sections')
+            ->where('section_key', 'accessories_hero')
+            ->get()
+            ->getRowArray();
+
+        $cat     = $this->db->table('categories')->where('slug', 'accessories')->where('is_active', 1)->get()->getRowArray();
+        $filters = $this->request->getGet();
+        $result  = $this->queryFilteredProducts('accessories', $cat ?: null, $filters);
+
+        $allAcc  = $this->queryFilteredProducts('accessories', $cat ?: null, [])['products'];
+        $byGroup = ['sunglasses' => [], 'watches' => [], 'leather' => [], 'other' => []];
+        foreach ($allAcc as $p) {
+            $kw = strtolower((string) ($p['search_keywords'] ?? '') . ' ' . $p['name']);
+            if (str_contains($kw, 'sunglass') || str_contains($kw, 'eyewear') || str_contains($kw, 'aviator') || str_contains($kw, 'cat-eye')) {
+                $byGroup['sunglasses'][] = $p;
+            } elseif (str_contains($kw, 'watch') || str_contains($kw, 'timepiece') || str_contains($kw, 'chronograph')) {
+                $byGroup['watches'][] = $p;
+            } elseif (str_contains($kw, 'belt') || str_contains($kw, 'wallet') || str_contains($kw, 'cardholder')) {
+                $byGroup['leather'][] = $p;
+            } else {
+                $byGroup['other'][] = $p;
+            }
+        }
+
+        $usedBy = static fn (string $column): string => 'id IN (SELECT pv.' . $column . ' FROM product_variants pv JOIN products p ON p.id = pv.product_id JOIN categories c ON c.id = p.category_id WHERE pv.is_active = 1 AND p.is_published = 1 AND c.slug = \'accessories\')';
+        $colours = $this->db->table('product_colours')->where($usedBy('colour_id'), null, false)->orderBy('sort_order', 'ASC')->get()->getResultArray();
+        $sizes   = $this->db->table('product_sizes')->where($usedBy('size_id'), null, false)->orderBy('sort_order', 'ASC')->get()->getResultArray();
+
+        return view('catalogue/accessories', $this->storeViewData([
+            'pageTitle'      => 'Accessories — FOX APPARELS',
+            'fullscreenHero' => (int) ($heroSection['is_active'] ?? 1) === 1,
+            'heroSection'    => $heroSection,
+            'category'       => $cat,
+            'products'       => $result['products'],
+            'totalCount'     => $result['total'],
+            'featured'       => array_slice($allAcc, 0, 4),
+            'sunglasses'     => $byGroup['sunglasses'],
+            'watches'        => $byGroup['watches'],
+            'leatherGoods'   => $byGroup['leather'],
+            'otherAcc'       => $byGroup['other'],
+            'colours'        => $colours,
+            'sizes'          => $sizes,
+            'filters'        => $filters,
+            'loadCatalogue'  => true,
         ]));
     }
 
@@ -93,6 +195,17 @@ class ShopController extends BaseStoreController
                         $notice = ['text' => 'A piece from this look is no longer available, so another is shown in its place.', 'href' => '/shop', 'link' => 'Browse the shop'];
                     }
                 }
+            }
+        } elseif ($itemsParam = trim((string) $this->request->getGet('items'))) {
+            $ids = array_values(array_filter(array_map('intval', explode(',', $itemsParam))));
+            if (count($ids) === 3) {
+                $data['restore'] = [
+                    'top_item_id'      => $ids[0],
+                    'bottom_item_id'   => $ids[1],
+                    'footwear_item_id' => $ids[2],
+                    'theme_id'         => $this->request->getGet('theme') ? (int) $this->request->getGet('theme') : null,
+                    'title'            => trim((string) $this->request->getGet('title')) ?: null,
+                ];
             }
         }
 
@@ -197,6 +310,9 @@ class ShopController extends BaseStoreController
             $builder->where('c.slug', $filters['cat']);
         }
 
+        if ($mode === 'accessories') {
+            $builder->where('c.slug', 'accessories');
+        }
         if ($mode === 'new-arrivals') $builder->where('p.is_new_arrival', 1);
         if ($mode === 'trending')     $builder->where('p.is_trending', 1);
         if ($mode === 'best-sellers') $builder->where('p.is_best_seller', 1);

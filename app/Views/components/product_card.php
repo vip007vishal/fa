@@ -6,7 +6,7 @@ $p = $product;
 $inWishlist = in_array((int) $p['id'], $wishlistProductIds ?? [], true);
 $soldOut = ! array_filter($p['variants'], static fn ($v) => $v['available_stock'] > 0);
 // Transparent studio cutouts sit on a tonal plate; admin-uploaded photographs fill it.
-$isCutout = str_starts_with($p['main_image'], '/assets/images/garments/');
+$isCutout = str_starts_with($p['main_image'], '/assets/images/garments/') || str_starts_with($p['main_image'], '/assets/images/accessories/');
 $sizes = array_map(static fn ($v) => ['id' => (int) $v['id'], 'name' => $v['size_name'], 'colour' => $v['colour_name'], 'stock' => $v['available_stock']], $p['variants']);
 ?>
 <article class="fox-card<?= $isCutout ? ' is-cutout' : '' ?><?= $soldOut ? ' is-sold-out' : '' ?>" data-reveal

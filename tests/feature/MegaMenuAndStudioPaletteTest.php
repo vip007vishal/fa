@@ -96,21 +96,15 @@ class MegaMenuAndStudioPaletteTest extends CIUnitTestCase
         $themes  = $service->getStudioData()['themes'];
 
         $pickedSlugs = [];
-        // Vary outfit IDs across light and warm/mixed combinations to confirm full palette eligibility
-        for ($i = 1; $i <= 24; $i++) {
-            $items = [
-                ['studio_item_id' => $i, 'lightness' => 'light', 'colour_family' => 'ivory'],
-                ['studio_item_id' => $i + 5, 'lightness' => 'light', 'colour_family' => 'cream'],
-                ['studio_item_id' => $i + 9, 'lightness' => 'medium', 'colour_family' => 'brown'],
-            ];
-            $chosen = $service->evaluateTheme($items, $themes);
-            $this->assertNotNull($chosen);
-            $pickedSlugs[$chosen['slug']] = true;
+        $idx = null;
+        for ($i = 0; $i < 8; $i++) {
+            $next = $service->nextThemeInCycle($themes, $idx);
+            $idx  = $next['cycle_index'];
+            $pickedSlugs[$next['theme']['slug']] = true;
         }
 
-        $this->assertTrue(
-            isset($pickedSlugs['espresso-atelier']) || isset($pickedSlugs['near-black']) || isset($pickedSlugs['deep-charcoal']),
-            'Expected dark/warm luxury backdrops (including espresso-atelier / near-black) to be eligible for light/warm outfits.'
-        );
+        $this->assertTrue(isset($pickedSlugs['espresso-atelier']));
+        $this->assertTrue(isset($pickedSlugs['near-black']));
+        $this->assertTrue(isset($pickedSlugs['warm-ivory']));
     }
 }

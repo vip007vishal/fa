@@ -155,96 +155,132 @@ class StyleStudioService
     }
 
     /**
-     * Generic contrast-aware backdrop selector evaluating every active database theme.
-     * Mirrored by autoTheme() in public/assets/js/fox-studio.js.
+     * Build the deterministic alternating Light/Dark theme cycle from all active DB themes.
+     * Core 8-step sequence:
+     * Warm Ivory -> Espresso Atelier -> Soft Porcelain -> Deep Charcoal ->
+     * Pale Neutral -> Near Black -> Subtle Champagne -> Espresso Atelier.
+     * Additional active admin-created themes are interleaved by contrast_mode.
+     */
+    public function buildThemeCycle(array $themes): array
+    {
+        if (empty($themes)) {
+            return [];
+        }
+
+        $bySlug = [];
+        foreach ($themes as $t) {
+            if (! isset($t['is_active']) || (int) $t['is_active'] === 1) {
+                $bySlug[$t['slug']] = $t;
+            }
+        }
+        if (empty($bySlug)) {
+            return [];
+        }
+
+        $coreSequence = [
+            'warm-ivory',
+            'espresso-atelier',
+            'soft-porcelain',
+            'deep-charcoal',
+            'pale-neutral',
+            'near-black',
+            'subtle-champagne',
+            'espresso-atelier',
+        ];
+        $coreSlugs = array_unique($coreSequence);
+
+        $cycle = [];
+        foreach ($coreSequence as $slug) {
+            if (isset($bySlug[$slug])) {
+                $cycle[] = $bySlug[$slug];
+            }
+        }
+
+        $extraLight = [];
+        $extraDark  = [];
+        foreach ($bySlug as $slug => $theme) {
+            if (in_array($slug, $coreSlugs, true)) {
+                continue;
+            }
+            if (($theme['contrast_mode'] ?? 'dark') === 'light') {
+                $extraLight[] = $theme;
+            } else {
+                $extraDark[] = $theme;
+            }
+        }
+
+        // Interleave any extra admin-created themes in light/dark pairs so alternation stays unbroken
+        $maxExtra = max(count($extraLight), count($extraDark));
+        for ($i = 0; $i < $maxExtra; $i++) {
+            if (isset($extraLight[$i])) {
+                $cycle[] = $extraLight[$i];
+            }
+            if (isset($extraDark[$i])) {
+                $cycle[] = $extraDark[$i];
+            }
+        }
+
+        // Ensure strict light/dark alternation if any core theme was disabled
+        if (count($cycle) > 1) {
+            $normalized = [$cycle[0]];
+            for ($i = 1; $i < count($cycle); $i++) {
+                $prevMode = $normalized[count($normalized) - 1]['contrast_mode'] ?? 'light';
+                $curMode  = $cycle[$i]['contrast_mode'] ?? 'dark';
+                if ($curMode !== $prevMode) {
+                    $normalized[] = $cycle[$i];
+                } else {
+                    // Find an opposite-mode active theme to bridge if available
+                    $bridge = null;
+                    foreach ($bySlug as $cand) {
+                        if (($cand['contrast_mode'] ?? 'dark') !== $prevMode) {
+                            $bridge = $cand;
+                            break;
+                        }
+                    }
+                    if ($bridge !== null) {
+                        $normalized[] = $bridge;
+                    }
+                    $normalized[] = $cycle[$i];
+                }
+            }
+            $cycle = $normalized;
+        }
+
+        return $cycle;
+    }
+
+    /**
+     * Advance one step in the deterministic light/dark theme cycle.
+     */
+    public function nextThemeInCycle(array $themes, ?int $currentCycleIndex = null): array
+    {
+        $cycle = $this->buildThemeCycle($themes);
+        if (empty($cycle)) {
+            return ['theme' => null, 'cycle_index' => 0, 'cycle_length' => 0];
+        }
+        $len  = count($cycle);
+        $next = $currentCycleIndex === null ? 0 : (($currentCycleIndex + 1) % $len);
+
+        return [
+            'theme'        => $cycle[$next],
+            'cycle_index'  => $next,
+            'cycle_length' => $len,
+        ];
+    }
+
+    /**
+     * Deterministic backdrop selector (aligned with the active cycle).
      */
     public function evaluateTheme(array $selectedItems, array $themes): ?array
     {
-        if (empty($themes)) {
-            return null;
-        }
-
-        $lum = static function (string $hex): float {
-            $hex = ltrim($hex, '#');
-            if (strlen($hex) !== 6) {
-                return 0.5;
-            }
-            $ch = array_map(static function (int $c): float {
-                $v = $c / 255;
-                return $v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
-            }, [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))]);
-            return 0.2126 * $ch[0] + 0.7152 * $ch[1] + 0.0722 * $ch[2];
-        };
-
-        $isWarm = static function (string $hex): bool {
-            $hex = ltrim($hex, '#');
-            if (strlen($hex) !== 6) {
-                return false;
-            }
-            $r = hexdec(substr($hex, 0, 2));
-            $b = hexdec(substr($hex, 4, 2));
-            return ($r - $b) >= 12;
-        };
-
-        $dark = $light = $warm = $hash = $pos = 0;
-        $hasIds = false;
-        foreach ($selectedItems as $item) {
-            if (! $item) {
-                continue;
-            }
-            $pos++;
-            $lightness = $item['lightness'] ?? 'medium';
-            $family    = strtolower((string) ($item['colour_family'] ?? ''));
-            $dark     += $lightness === 'dark' ? 1 : 0;
-            $light    += $lightness === 'light' ? 1 : 0;
-            $warm     += in_array($family, ['brown', 'beige', 'ivory', 'cream', 'gold', 'yellow', 'burgundy', 'camel', 'taupe'], true) ? 1 : 0;
-            if (! empty($item['studio_item_id']) || ! empty($item['id'])) {
-                $hasIds = true;
-            }
-            $hash += (int) ($item['studio_item_id'] ?? $item['id'] ?? $pos) * ($pos + 6);
-        }
-
-        // Target backdrop luminance: dark backdrops for light outfits, light for dark outfits, balanced mid-neutral for mixed.
-        $targetLum  = ($light >= 2 && $dark === 0) ? 0.02 : (($dark >= 2 && $light === 0) ? 0.90 : 0.76);
-        $preferWarm = $warm >= 1;
-
-        $scored = [];
-        foreach ($themes as $theme) {
-            $bgLum    = $lum((string) ($theme['bg_hex'] ?? '#F5F2EA'));
-            $txtLum   = $lum((string) ($theme['text_primary_hex'] ?? '#171715'));
-            $contrast = (max($bgLum, $txtLum) + 0.05) / (min($bgLum, $txtLum) + 0.05);
-            if ($contrast < 3.0) {
-                continue; // Exclude themes failing basic text contrast
-            }
-
-            $score     = 100.0 - abs($bgLum - $targetLum) * 90.0;
-            $themeWarm = $isWarm((string) ($theme['bg_hex'] ?? ''));
-            if ($preferWarm && $themeWarm) {
-                $score += 8.0;
-            } elseif (! $preferWarm && ! $themeWarm) {
-                $score += 6.0;
-            }
-            $scored[] = ['theme' => $theme, 'score' => $score];
-        }
-
-        if ($scored === []) {
-            return $themes[0];
-        }
-
-        usort($scored, static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
-        if (! $hasIds) {
-            return $scored[0]['theme'];
-        }
-        $topScore   = $scored[0]['score'];
-        $candidates = array_values(array_filter($scored, static fn (array $s): bool => $s['score'] >= ($topScore - 16.0)));
-
-        return $candidates[$hash % count($candidates)]['theme'];
+        $cycle = $this->buildThemeCycle($themes);
+        return $cycle[0] ?? ($themes[0] ?? null);
     }
 
     /**
      * Smart outfit shuffle with compatibility scoring, lock support, and recent history avoidance.
      */
-    public function shuffleOutfit(array $studioData, array $currentIndices, array $locks, ?int $moodId = null, ?string $targetSlot = null, array $recentCombos = [], ?string $audience = null): array
+    public function shuffleOutfit(array $studioData, array $currentIndices, array $locks, ?int $moodId = null, ?string $targetSlot = null, array $recentCombos = [], ?string $audience = null, ?int $themeCycleIndex = null): array
     {
         $slots = $studioData['slots'];
         if (empty($slots['top']) || empty($slots['bottom']) || empty($slots['footwear'])) {
@@ -253,6 +289,9 @@ class StyleStudioService
 
         if ($targetSlot !== null && ! isset($slots[$targetSlot])) {
             return ['success' => false, 'message' => 'Unknown studio category.'];
+        }
+        if ($targetSlot !== null ? ! empty($locks[$targetSlot]) : (! empty($locks['top']) && ! empty($locks['bottom']) && ! empty($locks['footwear']))) {
+            return ['success' => false, 'message' => 'Unlock a piece to shuffle it.'];
         }
         if (! in_array($audience, ['women', 'men'], true)) {
             $audience = null;
@@ -338,18 +377,13 @@ class StyleStudioService
             }
         }
 
-        $selectedItems = [
-            'top'      => $slots['top'][$newIndices['top']],
-            'bottom'   => $slots['bottom'][$newIndices['bottom']],
-            'footwear' => $slots['footwear'][$newIndices['footwear']],
-        ];
-
-        $recommendedTheme = $this->evaluateTheme($selectedItems, $studioData['themes']);
+        $nextTheme = $this->nextThemeInCycle($studioData['themes'], $themeCycleIndex);
 
         return [
             'success'           => true,
             'indices'           => $newIndices,
-            'recommended_theme' => $recommendedTheme,
+            'recommended_theme' => $nextTheme['theme'],
+            'theme_cycle_index' => $nextTheme['cycle_index'],
             'combo_key'         => $newIndices['top'] . '-' . $newIndices['bottom'] . '-' . $newIndices['footwear'],
         ];
     }

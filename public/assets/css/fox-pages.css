@@ -468,3 +468,281 @@
     .ed-three li::before { margin-bottom: .5rem; }
     .ed-related ul { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- shared full-screen campaign hero (Collections & Accessories) ---------- */
+.campaign-hero {
+    position: relative;
+    height: 100svh;
+    min-height: 580px;
+    max-height: 1100px;
+    display: grid;
+    place-items: center;
+    background: var(--espresso, #30221D);
+    color: var(--ivory-soft);
+    overflow: hidden;
+    isolation: isolate;
+}
+@supports not (height: 100svh) {
+    .campaign-hero { height: 100dvh; }
+}
+.campaign-hero-media {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    z-index: -2;
+    overflow: hidden;
+}
+.campaign-hero-media picture,
+.campaign-hero-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.campaign-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(ellipse 68% 60% at 50% 50%, rgba(23, 18, 15, .52) 0%, rgba(23, 18, 15, .24) 58%, rgba(23, 18, 15, .12) 100%),
+        linear-gradient(180deg, rgba(23, 18, 15, .28) 0%, transparent 24%, transparent 78%, rgba(23, 18, 15, .38) 100%);
+    pointer-events: none;
+}
+.campaign-hero-center {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: min(740px, 90vw);
+    padding: calc(var(--header-h) + 1rem) 1.5rem 2.5rem;
+}
+.campaign-hero-eyebrow {
+    margin: 0 0 1rem;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    animation: foxRise .8s var(--ease) .12s both;
+}
+.campaign-hero-title {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(3rem, 6vw, 6.2rem);
+    line-height: 1.06;
+    letter-spacing: -.025em;
+    margin: 0 0 1.2rem;
+    color: var(--ivory-soft);
+    text-shadow: 0 2px 24px rgba(17, 14, 12, .24);
+    animation: foxRise .9s var(--ease) .24s both;
+}
+.campaign-hero-line { display: block; padding-bottom: .08em; }
+.campaign-hero-line.is-italic { font-style: italic; color: var(--champagne); }
+.campaign-hero-sub {
+    margin: 0 0 1.9rem;
+    max-width: 44ch;
+    font-size: clamp(.9rem, 1.15vw, 1.02rem);
+    line-height: 1.65;
+    color: rgba(250, 249, 245, .9);
+    animation: foxRise .85s var(--ease) .4s both;
+}
+.campaign-hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1rem 1.85rem;
+    animation: foxRise .85s var(--ease) .54s both;
+}
+.campaign-hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: .85rem;
+    min-height: 48px;
+    padding: 0 1.7rem;
+    background: var(--ivory);
+    color: var(--ink);
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    transition: background-color .35s var(--ease), gap .4s var(--ease);
+}
+.campaign-hero-cta:hover { background: var(--champagne); gap: 1.2rem; }
+.campaign-hero-link {
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--ivory-soft);
+    padding-bottom: .22rem;
+    background: linear-gradient(currentColor, currentColor) left bottom / 100% 1px no-repeat;
+    transition: background-size .45s var(--ease), color .3s;
+}
+.campaign-hero-link:hover { background-size: 30% 1px; color: var(--champagne); }
+
+/* ---------- collections: art-directed 3-piece outfit cards ---------- */
+.outfit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+.outfit-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--ivory-soft);
+    border: 1px solid var(--line);
+    transition: border-color .35s var(--ease);
+}
+.outfit-card:hover { border-color: var(--gold); }
+.outfit-stage {
+    position: relative;
+    height: clamp(380px, 44vw, 480px);
+    background: var(--outfit-bg, var(--porcelain));
+    overflow: hidden;
+    padding: 1.4rem;
+}
+.outfit-num,
+.outfit-mood {
+    position: absolute;
+    top: 1rem;
+    z-index: 4;
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--charcoal);
+}
+.outfit-num { left: 1.2rem; }
+.outfit-mood { right: 1.2rem; }
+.outfit-card.is-dark-stage .outfit-num,
+.outfit-card.is-dark-stage .outfit-mood { color: rgba(250, 249, 245, .78); }
+
+.outfit-piece {
+    position: absolute;
+    display: block;
+    transition: transform .65s var(--ease);
+}
+.outfit-piece img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 18px 20px rgba(17, 14, 12, .22));
+}
+.outfit-card:hover .outfit-piece.is-top { transform: translateY(-4px) scale(1.03); }
+.outfit-card:hover .outfit-piece.is-bottom { transform: translateY(3px) scale(1.02); }
+.outfit-card:hover .outfit-piece.is-footwear { transform: translateX(4px) scale(1.04); }
+
+/* Composition 1: staggered editorial */
+.outfit-card.is-staggered .outfit-piece.is-top { left: 10%; top: 11%; width: 46%; height: 48%; z-index: 2; }
+.outfit-card.is-staggered .outfit-piece.is-bottom { right: 12%; top: 24%; width: 44%; height: 54%; z-index: 1; }
+.outfit-card.is-staggered .outfit-piece.is-footwear { left: 16%; bottom: 7%; width: 34%; height: 24%; z-index: 3; }
+
+/* Composition 2: diagonal trio */
+.outfit-card.is-diagonal .outfit-piece.is-top { left: 18%; top: 10%; width: 48%; height: 46%; z-index: 2; }
+.outfit-card.is-diagonal .outfit-piece.is-bottom { left: 26%; top: 38%; width: 44%; height: 48%; z-index: 1; }
+.outfit-card.is-diagonal .outfit-piece.is-footwear { right: 10%; bottom: 8%; width: 32%; height: 24%; z-index: 3; }
+
+/* Composition 3: layered hero top */
+.outfit-card.is-layered .outfit-piece.is-top { right: 14%; top: 10%; width: 50%; height: 50%; z-index: 2; }
+.outfit-card.is-layered .outfit-piece.is-bottom { left: 12%; top: 28%; width: 44%; height: 52%; z-index: 1; }
+.outfit-card.is-layered .outfit-piece.is-footwear { right: 16%; bottom: 7%; width: 32%; height: 22%; z-index: 3; }
+
+.outfit-body {
+    padding: 1.35rem 1.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+    flex: 1;
+}
+.outfit-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+}
+.outfit-head h3 {
+    font-family: var(--serif);
+    font-size: 1.85rem;
+    font-weight: 400;
+    margin: 0;
+    line-height: 1.05;
+}
+.outfit-total { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.outfit-desc { margin: 0; font-size: .86rem; color: var(--charcoal); line-height: 1.55; }
+.outfit-items {
+    list-style: none;
+    margin: .2rem 0 0;
+    padding: .75rem 0 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: .35rem;
+    font-size: .82rem;
+}
+.outfit-items li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.outfit-items a { color: var(--ink); }
+.outfit-items a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.outfit-items span { color: var(--ash-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.outfit-foot { margin-top: auto; padding-top: .5rem; }
+
+.collections-thematic { background: var(--porcelain); }
+.collections-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+.collections-cat-tile {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: .2rem 1rem;
+    padding: 1.4rem;
+    background: var(--ivory-soft);
+    border: 1px solid var(--line);
+    transition: border-color .3s, background-color .3s;
+}
+.collections-cat-tile:hover { border-color: var(--ink); background: var(--porcelain); }
+.collections-cat-tile strong { font-family: var(--serif); font-size: 1.6rem; font-weight: 500; }
+.collections-cat-tile span { grid-column: 1; font-size: .8rem; color: var(--ash-text); }
+.collections-cat-tile i { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: 1.1rem; }
+.collections-cta-band { background: var(--espresso, #30221D); color: var(--ivory); text-align: center; }
+.collections-cta-inner { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+.collections-cta-inner .fox-label { color: var(--champagne); }
+.collections-cta-inner .display { color: var(--ivory); margin: 0; }
+.collections-cta-inner p { color: rgba(250, 249, 245, .82); margin: 0 0 .8rem; max-width: 42ch; }
+.collections-cta-inner .fox-btn { background: var(--ivory); color: var(--ink); border-color: var(--ivory); }
+.collections-cta-inner .fox-btn:hover { background: var(--champagne); border-color: var(--champagne); }
+
+/* ---------- accessories editorial sections ---------- */
+.acc-intro { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem 4rem; align-items: end; }
+.acc-intro .display { margin: 0; }
+.acc-intro p:last-child { margin: 0; color: var(--charcoal); max-width: 44ch; }
+.acc-subnav { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 2rem; }
+.acc-subnav a { padding: .5rem 1.05rem; border: 1px solid var(--line); border-radius: 99px; font-size: .82rem; font-weight: 600; background: var(--ivory-soft); transition: border-color .25s, background-color .25s; }
+.acc-subnav a:hover { border-color: var(--ink); background: var(--porcelain); }
+.acc-rail { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(220px, 24vw, 320px); gap: 1.1rem; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: .5rem; }
+.acc-rail::-webkit-scrollbar { display: none; }
+.acc-rail > * { scroll-snap-align: start; min-width: 0; }
+.acc-showcase { background: var(--porcelain); }
+.acc-showcase.is-espresso { background: var(--espresso, #30221D); color: var(--ivory); }
+.acc-showcase.is-espresso .page-head > p,
+.acc-showcase.is-espresso .fox-label { color: var(--champagne); }
+.acc-showcase.is-espresso .fox-card-title a { color: var(--ivory); }
+.acc-showcase.is-espresso .fox-card-price,
+.acc-showcase.is-espresso .fox-card-meta { color: rgba(250, 249, 245, .82); }
+.acc-showcase.is-espresso .fox-card-media { background: #3D2B24; }
+.acc-showcase.is-espresso .fox-card-flag { color: var(--champagne); }
+
+@media (max-width: 900px) {
+    .outfit-grid, .acc-intro { grid-template-columns: 1fr; }
+    .collections-cat-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+    .collections-cat-grid { grid-template-columns: 1fr; }
+    .campaign-hero-title { font-size: clamp(2.4rem, 11vw, 3.8rem); }
+}

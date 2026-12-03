@@ -25,6 +25,7 @@ $routes->get('terms', 'Store\HomeController::page/terms');
 $routes->get('shop', 'Catalogue\ShopController::index');
 $routes->get('collections', 'Catalogue\ShopController::collections');
 $routes->get('collections/(:segment)', 'Catalogue\ShopController::collectionDetail/$1');
+$routes->get('accessories', 'Catalogue\ShopController::accessories');
 $routes->get('category/(:segment)', 'Catalogue\ShopController::category/$1');
 $routes->get('new-arrivals', 'Catalogue\ShopController::curatedList/new-arrivals');
 $routes->get('trending', 'Catalogue\ShopController::curatedList/trending');

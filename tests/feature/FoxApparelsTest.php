@@ -52,17 +52,12 @@ class FoxApparelsTest extends CIUnitTestCase
     {
         $studio = new StyleStudioService();
         $themes = $studio->getStudioData()['themes'];
-        $piece = static fn (string $lightness, string $family) => ['lightness' => $lightness, 'colour_family' => $family];
+        $cycle  = $studio->buildThemeCycle($themes);
 
-        $black = $studio->evaluateTheme([$piece('dark', 'black'), $piece('dark', 'black'), $piece('dark', 'black')], $themes);
-        $this->assertSame('warm-ivory', $black['slug']);
-
-        $white = $studio->evaluateTheme([$piece('light', 'white'), $piece('light', 'beige'), $piece('light', 'white')], $themes);
-        $this->assertSame('dark', $white['contrast_mode']);
-        $this->assertContains($white['slug'], ['deep-charcoal', 'near-black', 'espresso-atelier']);
-
-        $mixed = $studio->evaluateTheme([$piece('dark', 'black'), $piece('light', 'white'), $piece('medium', 'grey')], $themes);
-        $this->assertSame('pale-neutral', $mixed['slug']);
+        $this->assertSame('warm-ivory', $cycle[0]['slug']);
+        $this->assertSame('espresso-atelier', $cycle[1]['slug']);
+        $this->assertSame('near-black', $cycle[5]['slug']);
+        $this->assertSame('espresso-atelier', $cycle[7]['slug']);
     }
 
     public function testShuffleRespectsLocksAndAudience(): void

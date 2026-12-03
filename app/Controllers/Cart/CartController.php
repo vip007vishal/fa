@@ -135,7 +135,8 @@ class CartController extends BaseStoreController
             ! empty($payload['mood_id']) ? (int) $payload['mood_id'] : null,
             ! empty($payload['target_slot']) ? (string) $payload['target_slot'] : null,
             $payload['recent_combos'] ?? [],
-            ! empty($payload['audience']) ? (string) $payload['audience'] : null
+            ! empty($payload['audience']) ? (string) $payload['audience'] : null,
+            isset($payload['theme_cycle_index']) && is_numeric($payload['theme_cycle_index']) ? (int) $payload['theme_cycle_index'] : null
         );
 
         return fox_json($res['success'], $res['message'] ?? 'Shuffled', $res['success'] ? $res : [], [], $res['success'] ? 200 : 422);

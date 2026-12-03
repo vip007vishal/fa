@@ -163,7 +163,7 @@ class HomeController extends BaseStoreController
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        foreach (['', 'shop', 'collections', 'new-arrivals', 'trending', 'best-sellers', 'offers', 'style-studio', 'about', 'contact', 'tailoring', 'size-guide', 'materials-care', 'faq', 'shipping-policy', 'return-policy', 'cancellation-policy'] as $u) {
+        foreach (['', 'shop', 'collections', 'accessories', 'new-arrivals', 'trending', 'best-sellers', 'offers', 'style-studio', 'about', 'contact', 'tailoring', 'size-guide', 'materials-care', 'faq', 'shipping-policy', 'return-policy', 'cancellation-policy'] as $u) {
             $xml .= '<url><loc>' . esc(base_url($u)) . '</loc></url>' . "\n";
         }
         foreach ($categories as $c) {
