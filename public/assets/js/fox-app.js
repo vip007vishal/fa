@@ -211,6 +211,77 @@
                 }
             });
 
+        // Magnetic mountain float for desktop navigation
+        var desktopNav = document.querySelector('.fox-nav');
+        if (desktopNav) {
+            var navLinks = Array.prototype.slice.call(desktopNav.querySelectorAll('.fox-nav-link'));
+            var motionReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+            var hoverFine = window.matchMedia('(hover: hover) and (pointer: fine)');
+            var desktopWidth = window.matchMedia('(min-width: 901px)');
+
+            function resetMountain() {
+                navLinks.forEach(function (link) {
+                    link.style.removeProperty('--nav-y');
+                    link.style.removeProperty('--nav-rot');
+                    link.style.removeProperty('--nav-scale');
+                    link.classList.remove('is-mountain-peak');
+                });
+            }
+
+            function applyMountain(activeIdx) {
+                if (motionReduce.matches || !desktopWidth.matches || activeIdx < 0) {
+                    resetMountain();
+                    return;
+                }
+                navLinks.forEach(function (link, idx) {
+                    var delta = idx - activeIdx;
+                    var dist = Math.abs(delta);
+                    var isShop = link.classList.contains('is-shop');
+                    if (dist === 0) {
+                        link.style.setProperty('--nav-y', isShop ? '-8px' : '-6px');
+                        link.style.setProperty('--nav-rot', '0deg');
+                        link.style.setProperty('--nav-scale', isShop ? '1.055' : '1.03');
+                        link.classList.add('is-mountain-peak');
+                    } else {
+                        link.classList.remove('is-mountain-peak');
+                        var dir = delta < 0 ? -1 : 1;
+                        if (dist === 1) {
+                            link.style.setProperty('--nav-y', '-1.5px');
+                            link.style.setProperty('--nav-rot', (dir * 0.42) + 'deg');
+                            link.style.setProperty('--nav-scale', '1.006');
+                        } else if (dist === 2) {
+                            link.style.setProperty('--nav-y', '-0.5px');
+                            link.style.setProperty('--nav-rot', (dir * 0.22) + 'deg');
+                            link.style.setProperty('--nav-scale', '1');
+                        } else {
+                            link.style.setProperty('--nav-y', '0px');
+                            link.style.setProperty('--nav-rot', (dir * 0.1) + 'deg');
+                            link.style.setProperty('--nav-scale', '1');
+                        }
+                    }
+                });
+            }
+
+            navLinks.forEach(function (link, idx) {
+                link.addEventListener('mouseenter', function () {
+                    if (hoverFine.matches) applyMountain(idx);
+                });
+                link.addEventListener('focus', function () {
+                    applyMountain(idx);
+                });
+            });
+
+            desktopNav.addEventListener('mouseleave', resetMountain);
+            desktopNav.addEventListener('focusout', function (e) {
+                if (!e.relatedTarget || !desktopNav.contains(e.relatedTarget)) {
+                    resetMountain();
+                }
+            });
+            window.addEventListener('resize', function () {
+                if (!desktopWidth.matches) resetMountain();
+            });
+        }
+
         $(document).on('click', '[data-open-cart]', function (e) { e.preventDefault(); window.FoxApp.openCartDrawer(); });
         $(document).on('click', '[data-open-mobile-nav]', function () { openLayer('#fox-drawer-backdrop, #fox-mobile-drawer'); });
         // The search icon leads to the catalogue's own search field.
@@ -240,7 +311,7 @@
         $(document).on('keydown', function (e) {
             if (e.key === 'Escape') {
                 closeDrawers();
-                $mega.removeClass('is-open');
+                closeMega();
             }
         });
 

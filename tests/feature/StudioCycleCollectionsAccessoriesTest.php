@@ -81,12 +81,12 @@ class StudioCycleCollectionsAccessoriesTest extends CIUnitTestCase
     {
         $home = $this->get('/');
         $home->assertStatus(200);
-        $this->assertStringContainsString('<a href="/" class="fox-nav-link is-active">Home</a>', $home->getBody());
+        $this->assertStringContainsString('<a href="/" class="fox-nav-link is-active" aria-current="page">Home</a>', $home->getBody());
         $this->assertStringContainsString('href="/accessories"', $home->getBody());
 
         $acc = $this->get('/accessories');
         $acc->assertStatus(200);
-        $this->assertStringContainsString('<a href="/accessories" class="fox-nav-link is-active"', $acc->getBody());
+        $this->assertStringContainsString('<a href="/accessories" class="fox-nav-link is-active" aria-current="page"', $acc->getBody());
 
         preg_match('/<nav class="fox-nav"[^>]*>(.*?)<\/nav>/s', $home->getBody(), $navMatch);
         $this->assertNotEmpty($navMatch[1]);
