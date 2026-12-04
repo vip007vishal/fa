@@ -32,6 +32,13 @@
     <?php endif; ?>
 </dl>
 
+<div class="actions">
+    <?php if (! empty($whatsappUrl)): ?>
+        <a href="<?= esc($whatsappUrl, 'attr') ?>" target="_blank" rel="noopener noreferrer" class="fox-btn">Send Order on WhatsApp</a>
+    <?php endif; ?>
+    <a href="/track-order?ref=<?= esc($order['order_reference'], 'url') ?>" class="fox-btn is-ghost">Track order</a>
+</div>
+
 <?php if (! empty($history)): ?>
     <h2 class="sub is-spaced">Progress</h2>
     <ol class="timeline">

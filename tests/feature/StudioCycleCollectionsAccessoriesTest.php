@@ -151,4 +151,99 @@ class StudioCycleCollectionsAccessoriesTest extends CIUnitTestCase
             $this->assertGreaterThanOrEqual(1, $lic);
         }
     }
+
+    public function testCheckoutRequiresLoginWhatsAppAndAdminDispatchFlow(): void
+    {
+        // Guest cannot access /checkout or /checkout/submit
+        $guestGet = $this->get('/checkout');
+        $guestGet->assertRedirectTo('/account/login');
+        $this->assertSame('/checkout', session()->get('after_login_redirect'));
+
+        $guestPost = $this->post('/checkout/submit', [csrf_token() => csrf_hash(), 'customer_name' => 'Guest']);
+        $guestPost->assertRedirectTo('/account/login');
+
+        // Seeded customer + published variant with stock
+        $customer = $this->conn->table('users')->where('email', 'arjun.mehta@example.com')->get()->getRowArray();
+        $this->assertNotEmpty($customer);
+        $variant = $this->conn->table('product_variants pv')
+            ->select('pv.id, pv.product_id, pv.stock_on_hand, pv.reserved_stock, p.sales_count')
+            ->join('products p', 'p.id = pv.product_id')
+            ->where('pv.is_active', 1)
+            ->where('p.is_published', 1)
+            ->where('pv.stock_on_hand >=', 5)
+            ->get()
+            ->getRowArray();
+        $this->assertNotEmpty($variant);
+
+        $beforeOnHand   = (int) $variant['stock_on_hand'];
+        $beforeReserved = (int) $variant['reserved_stock'];
+        $beforeSales    = (int) $variant['sales_count'];
+
+        // Log in as customer and add item to bag
+        $authSession = [
+            'customer_logged_in' => true,
+            'customer_user_id'   => (int) $customer['id'],
+            'customer_name'      => $customer['name'],
+        ];
+        (new \App\Services\CartService($this->conn))->addItem((int) $customer['id'], 'test_sess', (int) $variant['id'], 1);
+
+        $submitRes = $this->withSession($authSession)->post('/checkout/submit', [
+            csrf_token()             => csrf_hash(),
+            'customer_name'          => 'Test Buyer',
+            'customer_email'         => 'arjun.mehta@example.com',
+            'customer_phone'         => '9876543210',
+            'shipping_address_line1' => '14 Atelier Lane',
+            'shipping_city'          => 'Mumbai',
+            'shipping_state'         => 'Maharashtra',
+            'shipping_pin_code'      => '400001',
+            'customer_note'          => 'Evening delivery',
+        ]);
+        $submitRes->assertRedirect();
+        $redirectUrl = (string) $submitRes->getRedirectUrl();
+        $this->assertStringContainsString('/order-confirmation/', $redirectUrl);
+        $ref = basename((string) parse_url($redirectUrl, PHP_URL_PATH));
+        $this->assertNotEmpty($ref);
+
+        // Confirmation page renders WhatsApp link to 919344304597
+        $confRes = $this->withSession($authSession)->get('/order-confirmation/' . $ref);
+        $confRes->assertStatus(200);
+        $confRes->assertSee('https://wa.me/919344304597?text=');
+        $confRes->assertSee($ref);
+        $confRes->assertSee('Send Order on WhatsApp');
+
+        // Stock was reserved on placement
+        $afterReserve = $this->conn->table('product_variants')->where('id', $variant['id'])->get()->getRowArray();
+        $this->assertSame($beforeReserved + 1, (int) $afterReserve['reserved_stock']);
+
+        // Admin updates order directly to shipped with tracking
+        $order = $this->conn->table('orders')->where('order_reference', $ref)->get()->getRowArray();
+        $this->assertNotEmpty($order);
+        $admin = $this->conn->table('users')->where('is_admin', 1)->get()->getRowArray();
+        $upd = (new \App\Services\OrderService($this->conn))->updateStatus(
+            (int) $order['id'],
+            'shipped',
+            'Dispatched via BlueDart',
+            (int) $admin['id'],
+            [
+                'courier_name'    => 'BlueDart',
+                'tracking_number' => 'BD998877',
+                'tracking_url'    => 'https://example.com/track/BD998877',
+            ]
+        );
+        $this->assertTrue($upd['success']);
+
+        // Stock committed, sales_count incremented, timestamps + courier saved
+        $afterDispatch = $this->conn->table('product_variants')->where('id', $variant['id'])->get()->getRowArray();
+        $this->assertSame($beforeOnHand - 1, (int) $afterDispatch['stock_on_hand']);
+        $this->assertSame($beforeReserved, (int) $afterDispatch['reserved_stock']);
+        $updatedProduct = $this->conn->table('products')->where('id', $variant['product_id'])->get()->getRowArray();
+        $this->assertSame($beforeSales + 1, (int) $updatedProduct['sales_count']);
+
+        // Track order page reflects dispatched status and tracking details
+        $trackRes = $this->withSession($authSession)->get('/track-order?ref=' . $ref);
+        $trackRes->assertStatus(200);
+        $trackRes->assertSee('BlueDart');
+        $trackRes->assertSee('BD998877');
+        $trackRes->assertSee('Dispatched via BlueDart');
+    }
 }

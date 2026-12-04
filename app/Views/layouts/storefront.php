@@ -13,13 +13,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/fox-design.css?v=20">
+    <link rel="stylesheet" href="/assets/css/fox-design.css?v=24">
     <?php if (($bodyClass ?? '') === 'is-home'): ?>
         <?php $heroDesktop = $sections['hero']['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg'; ?>
         <?php $heroMobile = $sections['hero']['image_mobile'] ?: $heroDesktop; ?>
         <link rel="preload" as="image" href="<?= esc($heroDesktop, 'attr') ?>" media="(min-width: 901px)">
         <link rel="preload" as="image" href="<?= esc($heroMobile, 'attr') ?>" media="(max-width: 900px)">
-        <link rel="stylesheet" href="/assets/css/fox-home.css?v=10">
+        <link rel="stylesheet" href="/assets/css/fox-home.css?v=11">
     <?php else: ?>
         <?php if (! empty($arrivalsHero) && ! empty($arrivalsImage)): ?>
             <link rel="preload" as="image" href="<?= esc($arrivalsImage, 'attr') ?>">

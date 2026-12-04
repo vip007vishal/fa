@@ -37,9 +37,9 @@ $routes->get('product/(:segment)', 'Catalogue\ShopController::detail/$1');
 $routes->get('cart', 'Cart\CartController::index');
 $routes->get('wishlist', 'Cart\CartController::wishlist');
 $routes->get('style-studio', 'Catalogue\ShopController::studio');
-$routes->get('checkout', 'Orders\CheckoutController::index');
-$routes->post('checkout/submit', 'Orders\CheckoutController::submit');
-$routes->get('order-confirmation/(:segment)', 'Orders\CheckoutController::confirmation/$1');
+$routes->get('checkout', 'Orders\CheckoutController::index', ['filter' => 'customer_auth']);
+$routes->post('checkout/submit', 'Orders\CheckoutController::submit', ['filter' => 'customer_auth']);
+$routes->get('order-confirmation/(:segment)', 'Orders\CheckoutController::confirmation/$1', ['filter' => 'customer_auth']);
 $routes->match(['get', 'post'], 'track-order', 'Orders\CheckoutController::track');
 
 // Storefront AJAX API

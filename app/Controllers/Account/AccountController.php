@@ -54,7 +54,13 @@ class AccountController extends BaseStoreController
             $welcome .= ' ' . implode(' ', $mergeRes['notices']);
         }
 
-        return redirect()->to('/account')->with('success', $welcome);
+        $redirect = (string) session()->get('after_login_redirect');
+        session()->remove('after_login_redirect');
+        if ($redirect === '' || ! str_starts_with($redirect, '/')) {
+            $redirect = '/account';
+        }
+
+        return redirect()->to($redirect)->with('success', $welcome);
     }
 
     public function registerForm()
@@ -117,7 +123,13 @@ class AccountController extends BaseStoreController
         $this->wishlistService->mergeGuestIntoCustomer($guestKey, $userId);
         $this->rotateGuestSessionKey();
 
-        return redirect()->to('/account')->with('success', 'Your FOX APPARELS account has been created.');
+        $redirect = (string) session()->get('after_login_redirect');
+        session()->remove('after_login_redirect');
+        if ($redirect === '' || ! str_starts_with($redirect, '/')) {
+            $redirect = '/account';
+        }
+
+        return redirect()->to($redirect)->with('success', 'Your FOX APPARELS account has been created.');
     }
 
     public function logout()
@@ -256,11 +268,13 @@ class AccountController extends BaseStoreController
 
         $items   = $this->db->table('order_items')->where('order_id', $order['id'])->get()->getResultArray();
         $history = $this->db->table('order_status_history')->where('order_id', $order['id'])->orderBy('created_at', 'ASC')->get()->getResultArray();
+        $whatsappUrl = (new \App\Services\OrderService($this->db))->buildWhatsAppUrl($order, $items);
 
         return $this->accountView('order_detail', 'orders', 'Order ' . $order['order_reference'], [
-            'order'   => $order,
-            'items'   => $items,
-            'history' => $history,
+            'order'       => $order,
+            'items'       => $items,
+            'history'     => $history,
+            'whatsappUrl' => $whatsappUrl,
         ]);
     }
 

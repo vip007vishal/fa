@@ -11,12 +11,14 @@ class OrderService
     protected InventoryService $inventory;
     protected CartService $cartService;
 
+    public const WHATSAPP_NUMBER = '919344304597';
+
     public const STATUS_LABELS = [
         'pending_confirmation' => 'Pending Confirmation',
         'confirmed'            => 'Confirmed',
         'processing'           => 'Processing',
         'packed'               => 'Packed',
-        'shipped'              => 'Shipped',
+        'shipped'              => 'Dispatched / Shipped',
         'out_for_delivery'     => 'Out for Delivery',
         'delivered'            => 'Delivered',
         'cancelled'            => 'Cancelled',
@@ -161,20 +163,18 @@ class OrderService
             'updated_at' => $now,
         ];
 
-        if ($newStatus === 'confirmed' && ! $order['confirmed_at']) {
-            $updateData['confirmed_at'] = $now;
+        if (in_array($newStatus, ['confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered'], true)) {
             $this->inventory->commitOrderReservations($orderId, $adminUserId);
-            // Increment sales_count on products
-            $items = $this->db->table('order_items')->where('order_id', $orderId)->get()->getResultArray();
-            foreach ($items as $it) {
-                if ($it['product_id']) {
-                    $this->db->query('UPDATE products SET sales_count = sales_count + ? WHERE id = ?', [(int) $it['quantity'], (int) $it['product_id']]);
+            if (! $order['confirmed_at']) {
+                $updateData['confirmed_at'] = $now;
+                $items = $this->db->table('order_items')->where('order_id', $orderId)->get()->getResultArray();
+                foreach ($items as $it) {
+                    if ($it['product_id']) {
+                        $this->db->query('UPDATE products SET sales_count = sales_count + ? WHERE id = ?', [(int) $it['quantity'], (int) $it['product_id']]);
+                    }
                 }
             }
-        } elseif (in_array($newStatus, ['processing', 'packed', 'shipped', 'out_for_delivery', 'delivered'], true)) {
-            // Ensure reservations are committed if admin skipped 'confirmed'
-            $this->inventory->commitOrderReservations($orderId, $adminUserId);
-            if ($newStatus === 'shipped' && ! $order['shipped_at']) {
+            if (in_array($newStatus, ['shipped', 'out_for_delivery', 'delivered'], true) && ! $order['shipped_at']) {
                 $updateData['shipped_at'] = $now;
             }
             if ($newStatus === 'delivered' && ! $order['delivered_at']) {
@@ -226,5 +226,60 @@ class OrderService
         } while ($exists);
 
         return $code;
+    }
+
+    /**
+     * Build a direct WhatsApp click-to-chat URL with a formatted order summary (no API required).
+     */
+    public function buildWhatsAppUrl(array $order, array $items): string
+    {
+        $lines = [
+            '*FOX APPARELS — New Order*',
+            'Order Ref: ' . ($order['order_reference'] ?? ''),
+            'Customer: ' . ($order['customer_name'] ?? ''),
+            'Phone: ' . ($order['customer_phone'] ?? ''),
+            'Email: ' . ($order['customer_email'] ?? ''),
+            '',
+            '*Delivery Address:*',
+            trim(implode(', ', array_filter([
+                $order['shipping_address_line1'] ?? '',
+                $order['shipping_address_line2'] ?? '',
+                $order['shipping_city'] ?? '',
+                $order['shipping_state'] ?? '',
+                $order['shipping_pin_code'] ?? '',
+            ]))),
+            '',
+            '*Items:*',
+        ];
+
+        foreach ($items as $it) {
+            $lines[] = sprintf(
+                '• %s (%s / %s) x %d — %s',
+                $it['product_name'] ?? '',
+                $it['colour_name'] ?? '',
+                $it['size_name'] ?? '',
+                (int) ($it['quantity'] ?? 1),
+                'Rs. ' . number_format((float) ($it['line_total'] ?? 0), 0)
+            );
+        }
+
+        $lines[] = '';
+        $lines[] = 'Subtotal: Rs. ' . number_format((float) ($order['subtotal'] ?? 0), 0);
+        if ((float) ($order['discount_amount'] ?? 0) > 0) {
+            $lines[] = 'Discount: -Rs. ' . number_format((float) $order['discount_amount'], 0);
+        }
+        $shipping = (float) ($order['shipping_amount'] ?? 0);
+        $lines[] = 'Shipping: ' . ($shipping > 0 ? ('Rs. ' . number_format($shipping, 0)) : 'Complimentary');
+        $lines[] = '*Order Total: Rs. ' . number_format((float) ($order['total_amount'] ?? 0), 0) . '*';
+
+        if (! empty($order['customer_note'])) {
+            $lines[] = '';
+            $lines[] = 'Note: ' . $order['customer_note'];
+        }
+
+        $lines[] = '';
+        $lines[] = 'Track Order: ' . base_url('/track-order?ref=' . rawurlencode((string) ($order['order_reference'] ?? '')));
+
+        return 'https://wa.me/' . self::WHATSAPP_NUMBER . '?text=' . rawurlencode(implode("\n", $lines));
     }
 }

@@ -40,6 +40,11 @@ class CustomerAuthFilter implements FilterInterface
                         'csrf_hash' => csrf_hash(),
                     ]);
             }
+            $reqPath = trim($request->getUri()->getPath(), '/');
+            if ($reqPath === 'checkout' || $reqPath === 'checkout/submit') {
+                $session->set('after_login_redirect', '/checkout');
+                return redirect()->to('/account/login')->with('error', 'Please sign in to submit your order.');
+            }
             return redirect()->to('/account/login')->with('error', 'Please sign in to continue.');
         }
 

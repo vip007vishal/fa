@@ -57,7 +57,7 @@ $secondaryText = (! empty($hero['cta_secondary_text']) && $hero['cta_secondary_t
                 <i aria-hidden="true">&rarr;</i>
             </a>
             <?php if ($secondaryText !== ''): ?>
-                <a class="hero-text-cta" href="<?= esc($secondaryUrl) ?>"><?= esc($secondaryText) ?></a>
+                <a class="hero-text-cta" href="<?= esc($secondaryUrl) ?>" data-text="<?= esc($secondaryText, 'attr') ?>"><?= esc($secondaryText) ?></a>
             <?php endif; ?>
         </div>
     </div>

@@ -6,7 +6,7 @@
         <header class="page-head">
             <p class="fox-label">Order <?= esc($order['order_reference']) ?></p>
             <h1 class="display">We have your order.</h1>
-            <p>It is pending confirmation. Our team will review it and contact you.</p>
+            <p>Your order is saved and pending confirmation. Send it directly to our concierge on WhatsApp to confirm.</p>
         </header>
 
         <div class="two-up">
@@ -28,10 +28,19 @@
         </ul>
 
         <div class="actions">
-            <a href="/track-order?ref=<?= esc($order['order_reference'], 'url') ?>" class="fox-btn">Track order</a>
+            <a href="<?= esc($whatsappUrl, 'attr') ?>" target="_blank" rel="noopener noreferrer" class="fox-btn" data-whatsapp-order>Send Order on WhatsApp</a>
+            <a href="/track-order?ref=<?= esc($order['order_reference'], 'url') ?>" class="fox-btn is-ghost">Track order</a>
             <a href="/shop" class="fox-btn is-ghost">Continue browsing</a>
         </div>
     </div>
 </section>
+
+<?php if (! empty($autoOpenWhatsApp) && ! empty($whatsappUrl)): ?>
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+    window.open(<?= json_encode($whatsappUrl, JSON_UNESCAPED_SLASHES) ?>, '_blank', 'noopener');
+});
+</script>
+<?php endif; ?>
 
 <?= $this->endSection() ?>

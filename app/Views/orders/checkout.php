@@ -63,7 +63,8 @@ $fields = [
                     <div><dt>Shipping</dt><dd><?= $cartSummary['shipping'] > 0 ? fox_price($cartSummary['shipping']) : 'Complimentary' ?></dd></div>
                     <div class="is-total"><dt>Order total</dt><dd><?= fox_price($cartSummary['total']) ?></dd></div>
                 </dl>
-                <button type="submit" class="fox-btn is-block">Submit order</button>
+                <button type="submit" class="fox-btn is-block">Submit &amp; Send via WhatsApp</button>
+                <p class="fine">Saves your order and opens WhatsApp directly to confirm with our team.</p>
             </aside>
         </form>
     </div>

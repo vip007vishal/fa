@@ -9,6 +9,12 @@ class CheckoutController extends BaseStoreController
 {
     public function index()
     {
+        $customerId = $this->getCustomerId();
+        if (! $customerId) {
+            session()->set('after_login_redirect', '/checkout');
+            return redirect()->to('/account/login')->with('error', 'Please sign in to submit your order.');
+        }
+
         $data = $this->storeViewData([
             'pageTitle' => 'Submit Order — FOX APPARELS',
         ]);
@@ -17,15 +23,19 @@ class CheckoutController extends BaseStoreController
             return redirect()->to('/cart')->with('error', 'Your shopping bag is empty.');
         }
 
-        if ($this->getCustomerId()) {
-            $data['defaultAddress'] = (new \App\Services\AddressService($this->db))->all($this->getCustomerId())[0] ?? null;
-        }
+        $data['defaultAddress'] = (new \App\Services\AddressService($this->db))->all($customerId)[0] ?? null;
 
         return view('orders/checkout', $data);
     }
 
     public function submit()
     {
+        $customerId = $this->getCustomerId();
+        if (! $customerId) {
+            session()->set('after_login_redirect', '/checkout');
+            return redirect()->to('/account/login')->with('error', 'Please sign in to submit your order.');
+        }
+
         $rules = [
             'customer_name'          => 'required|min_length[2]|max_length[120]',
             'customer_email'         => 'required|valid_email',
@@ -41,38 +51,46 @@ class CheckoutController extends BaseStoreController
         }
 
         $orderService = new OrderService($this->db);
-        $res = $orderService->submitOrder($this->getCustomerId(), $this->getSessionKey(), $this->request->getPost());
+        $res = $orderService->submitOrder($customerId, $this->getSessionKey(), $this->request->getPost());
 
         if (! $res['success']) {
             return redirect()->back()->withInput()->with('error', $res['message']);
         }
 
         session()->set('last_order_reference', $res['order_reference']);
+        session()->setFlashdata('open_whatsapp_once', true);
         return redirect()->to('/order-confirmation/' . $res['order_reference']);
     }
 
     public function confirmation(string $orderReference)
     {
+        $userId = $this->getCustomerId();
+        if (! $userId) {
+            session()->set('after_login_redirect', '/order-confirmation/' . $orderReference);
+            return redirect()->to('/account/login')->with('error', 'Please sign in to view your order.');
+        }
+
         $order = $this->db->table('orders')->where('order_reference', $orderReference)->get()->getRowArray();
         if (! $order) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        // Security check: allow only matching user_id or matching session last_order_reference
-        $userId = $this->getCustomerId();
-        $isOwner = ($userId && (int) $order['user_id'] === $userId)
-            || (session()->get('last_order_reference') === $orderReference);
+        $isOwner = ((int) $order['user_id'] === $userId)
+            || (session()->get('last_order_reference') === $orderReference && empty($order['user_id']));
 
         if (! $isOwner) {
             return redirect()->to('/track-order')->with('error', 'Please verify your order details to view this order.');
         }
 
         $items = $this->db->table('order_items')->where('order_id', $order['id'])->get()->getResultArray();
+        $whatsappUrl = (new OrderService($this->db))->buildWhatsAppUrl($order, $items);
 
         return view('orders/confirmation', $this->storeViewData([
-            'pageTitle' => 'Order Received — ' . $order['order_reference'],
-            'order'     => $order,
-            'items'     => $items,
+            'pageTitle'        => 'Order Received — ' . $order['order_reference'],
+            'order'            => $order,
+            'items'            => $items,
+            'whatsappUrl'      => $whatsappUrl,
+            'autoOpenWhatsApp' => (bool) session()->getFlashdata('open_whatsapp_once'),
         ]));
     }
 
@@ -86,6 +104,7 @@ class CheckoutController extends BaseStoreController
         $history = [];
         $error   = null;
 
+        $userId = $this->getCustomerId();
         if ($ref !== '' && $contact !== '') {
             $order = $this->db->table('orders')
                 ->where('order_reference', $ref)
@@ -101,6 +120,17 @@ class CheckoutController extends BaseStoreController
                 $history = $this->db->table('order_status_history')->where('order_id', $order['id'])->orderBy('created_at', 'ASC')->get()->getResultArray();
             } else {
                 $error = 'No matching order found. Please check your Order Reference and Email/Phone.';
+            }
+        } elseif ($ref !== '' && $userId) {
+            $order = $this->db->table('orders')
+                ->where('order_reference', $ref)
+                ->where('user_id', $userId)
+                ->get()
+                ->getRowArray();
+
+            if ($order) {
+                $items   = $this->db->table('order_items')->where('order_id', $order['id'])->get()->getResultArray();
+                $history = $this->db->table('order_status_history')->where('order_id', $order['id'])->orderBy('created_at', 'ASC')->get()->getResultArray();
             }
         }
 

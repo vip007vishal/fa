@@ -148,14 +148,86 @@
 .hero-cta i { font-style: normal; font-weight: 400; }
 .hero-cta:hover { background: var(--champagne); color: var(--ink); gap: 1.2rem; }
 .hero-text-cta {
-    font-size: .82rem;
-    font-weight: 600;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 1.65rem;
+    border: 1px solid rgba(250, 249, 245, .44);
+    background: rgba(23, 18, 15, .28);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: var(--ivory-soft);
-    padding-bottom: .22rem;
-    background: linear-gradient(currentColor, currentColor) left bottom / 100% 1px no-repeat;
-    transition: background-size .45s var(--ease), color .3s;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(255, 255, 255, .36);
+    overflow: hidden;
+    isolation: isolate;
+    transition: border-color .35s var(--ease), background-color .35s var(--ease), color .35s var(--ease), text-shadow .35s var(--ease), transform .35s var(--ease);
 }
-.hero-text-cta:hover { background-size: 30% 1px; color: var(--champagne); }
+.hero-text-cta::before {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    text-transform: inherit;
+    background: linear-gradient(108deg, transparent 0%, transparent 40%, rgba(255, 255, 255, .95) 50%, transparent 60%, transparent 100%);
+    background-size: 260% 100%;
+    background-position: 105% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    pointer-events: none;
+    animation: heroCtaTextSweep 4.8s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+.hero-text-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 0%, transparent 36%, rgba(255, 255, 255, .22) 50%, transparent 64%, transparent 100%);
+    transform: translateX(-140%);
+    pointer-events: none;
+    animation: heroCtaGlowSweep 4.8s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+@keyframes heroCtaTextSweep {
+    0% { background-position: 105% 0; opacity: 0; }
+    8% { opacity: 1; }
+    38% { background-position: -5% 0; opacity: 1; }
+    46% { background-position: -5% 0; opacity: 0; }
+    100% { background-position: -5% 0; opacity: 0; }
+}
+@keyframes heroCtaGlowSweep {
+    0% { transform: translateX(-140%); opacity: 0; }
+    8% { opacity: 1; }
+    38% { transform: translateX(140%); opacity: 1; }
+    46% { transform: translateX(140%); opacity: 0; }
+    100% { transform: translateX(140%); opacity: 0; }
+}
+.hero-text-cta:hover,
+.hero-text-cta:focus-visible {
+    border-color: var(--champagne);
+    background: rgba(214, 198, 159, .18);
+    color: var(--champagne);
+    text-shadow: 0 0 14px rgba(255, 255, 255, .58);
+    transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-text-cta::before,
+    .hero-text-cta::after { animation: none !important; opacity: 0 !important; }
+    .hero-text-cta:hover,
+    .hero-text-cta:focus-visible { transform: none; }
+}
 @keyframes heroFade {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: none; }

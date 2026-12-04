@@ -38,6 +38,27 @@
         <div style="text-align:right;margin-top:1rem;font-size:1.1rem;">
             <strong>Order Total: <?= fox_price($order['total_amount']) ?></strong>
         </div>
+
+        <?php if (! empty($order['customer_note'])): ?>
+            <p style="margin-top:1rem;padding:0.75rem;background:var(--adm-bg);border-left:3px solid var(--adm-gold);">
+                <strong>Customer Note:</strong> <?= esc($order['customer_note']) ?>
+            </p>
+        <?php endif; ?>
+
+        <?php if (! empty($order['courier_name']) || ! empty($order['tracking_number']) || ! empty($order['confirmed_at']) || ! empty($order['shipped_at']) || ! empty($order['delivered_at'])): ?>
+            <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--adm-border);font-size:0.86rem;display:grid;gap:0.35rem;">
+                <?php if (! empty($order['courier_name']) || ! empty($order['tracking_number'])): ?>
+                    <div><strong>Dispatch / Tracking:</strong> <?= esc(trim(($order['courier_name'] ?? '') . ' ' . ($order['tracking_number'] ?? ''))) ?>
+                        <?php if (! empty($order['tracking_url']) && preg_match('#^https?://#i', (string) $order['tracking_url'])): ?>
+                            &middot; <a href="<?= esc($order['tracking_url'], 'attr') ?>" target="_blank" rel="noopener">Open Tracking Link</a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <?php if (! empty($order['confirmed_at'])): ?><div><strong>Confirmed:</strong> <?= esc(date('d M Y, h:i A', strtotime($order['confirmed_at']))) ?></div><?php endif; ?>
+                <?php if (! empty($order['shipped_at'])): ?><div><strong>Dispatched:</strong> <?= esc(date('d M Y, h:i A', strtotime($order['shipped_at']))) ?></div><?php endif; ?>
+                <?php if (! empty($order['delivered_at'])): ?><div><strong>Delivered:</strong> <?= esc(date('d M Y, h:i A', strtotime($order['delivered_at']))) ?></div><?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
 
     <div class="adm-card">

@@ -53,8 +53,8 @@
                         <div><dt>Shipping</dt><dd><?= $cartSummary['shipping'] > 0 ? fox_price($cartSummary['shipping']) : 'Complimentary' ?></dd></div>
                         <div class="is-total"><dt>Total</dt><dd><?= fox_price($cartSummary['total']) ?></dd></div>
                     </dl>
-                    <a href="/checkout" class="fox-btn is-block">Continue to order</a>
-                    <p class="fine">No payment is taken online.</p>
+                    <a href="/checkout" class="fox-btn is-block"><?= $customerUser ? 'Continue to order' : 'Sign in to submit order' ?></a>
+                    <p class="fine"><?= $customerUser ? 'Orders are confirmed directly via WhatsApp. No payment is taken online.' : 'Please sign in to your account to submit your order.' ?></p>
                 </aside>
             </div>
         <?php endif; ?>
