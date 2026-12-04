@@ -238,24 +238,24 @@
                     var dist = Math.abs(delta);
                     var isShop = link.classList.contains('is-shop');
                     if (dist === 0) {
-                        link.style.setProperty('--nav-y', isShop ? '-8px' : '-6px');
+                        link.style.setProperty('--nav-y', isShop ? '-5.5px' : '-4px');
                         link.style.setProperty('--nav-rot', '0deg');
-                        link.style.setProperty('--nav-scale', isShop ? '1.055' : '1.03');
+                        link.style.setProperty('--nav-scale', isShop ? '1.038' : '1.022');
                         link.classList.add('is-mountain-peak');
                     } else {
                         link.classList.remove('is-mountain-peak');
                         var dir = delta < 0 ? -1 : 1;
                         if (dist === 1) {
-                            link.style.setProperty('--nav-y', '-1.5px');
-                            link.style.setProperty('--nav-rot', (dir * 0.42) + 'deg');
-                            link.style.setProperty('--nav-scale', '1.006');
+                            link.style.setProperty('--nav-y', '-1px');
+                            link.style.setProperty('--nav-rot', (dir * 0.38) + 'deg');
+                            link.style.setProperty('--nav-scale', '1.004');
                         } else if (dist === 2) {
-                            link.style.setProperty('--nav-y', '-0.5px');
-                            link.style.setProperty('--nav-rot', (dir * 0.22) + 'deg');
+                            link.style.setProperty('--nav-y', '-0.3px');
+                            link.style.setProperty('--nav-rot', (dir * 0.18) + 'deg');
                             link.style.setProperty('--nav-scale', '1');
                         } else {
                             link.style.setProperty('--nav-y', '0px');
-                            link.style.setProperty('--nav-rot', (dir * 0.1) + 'deg');
+                            link.style.setProperty('--nav-rot', (dir * 0.08) + 'deg');
                             link.style.setProperty('--nav-scale', '1');
                         }
                     }

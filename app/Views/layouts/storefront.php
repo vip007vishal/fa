@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/fox-design.css?v=19">
+    <link rel="stylesheet" href="/assets/css/fox-design.css?v=20">
     <?php if (($bodyClass ?? '') === 'is-home'): ?>
         <?php $heroDesktop = $sections['hero']['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg'; ?>
         <?php $heroMobile = $sections['hero']['image_mobile'] ?: $heroDesktop; ?>
@@ -71,7 +71,7 @@
         <nav class="fox-nav" aria-label="Main navigation">
             <?php foreach (['' => 'Home', 'new-arrivals' => 'New in', 'collections' => 'Collections', 'shop' => 'Shop', 'accessories' => 'Accessories', 'offers' => 'Offers', 'about' => 'About'] as $href => $label): ?>
                 <?php $url = $href === '' ? '/' : '/' . $href; ?>
-                <a href="<?= $url ?>" class="fox-nav-link<?= $href === 'shop' ? ' is-shop' : '' ?><?= $path === $href ? ' is-active' : '' ?>"<?= $path === $href ? ' aria-current="page"' : '' ?><?= $href === 'shop' ? ' data-mega aria-haspopup="true" aria-expanded="false" aria-controls="fox-mega-menu"' : '' ?>><?= $label ?></a>
+                <a href="<?= $url ?>" class="fox-nav-link<?= $href === 'shop' ? ' is-shop' : '' ?><?= $path === $href ? ' is-active' : '' ?>"<?= $path === $href ? ' aria-current="page"' : '' ?><?= $href === 'shop' ? ' data-text="' . esc($label, 'attr') . '" data-mega aria-haspopup="true" aria-expanded="false" aria-controls="fox-mega-menu"' : '' ?>><?= $label ?></a>
             <?php endforeach; ?>
         </nav>
 
@@ -253,7 +253,7 @@
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="/assets/js/fox-select.js?v=10"></script>
-<script src="/assets/js/fox-app.js?v=12"></script>
+<script src="/assets/js/fox-app.js?v=13"></script>
 <?php if (($bodyClass ?? '') === 'is-home'): ?>
     <script src="/assets/js/fox-home.js?v=10"></script>
 <?php endif; ?>

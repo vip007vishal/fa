@@ -199,19 +199,37 @@ body.has-fullscreen-hero .fox-header:not(.is-scrolled) .fox-nav-link::after {
     letter-spacing: .035em;
     padding: .46rem .78rem .52rem;
     color: var(--espresso);
-    text-shadow: 0 0 12px rgba(195, 174, 125, .24);
+    text-shadow: 0 0 10px rgba(255, 255, 255, .68), 0 0 20px rgba(255, 255, 255, .32);
     transition: transform .52s cubic-bezier(.22, 1, .36, 1), color .42s var(--ease), text-shadow .45s var(--ease);
 }
 .fox-nav-link.is-shop::before {
-    content: '';
+    content: attr(data-text);
     position: absolute;
-    inset: -3px -8px;
-    z-index: -1;
-    border-radius: 99px;
-    background: radial-gradient(ellipse 72% 62% at 50% 54%, rgba(214, 198, 159, .26) 0%, rgba(195, 174, 125, .1) 55%, transparent 100%);
-    opacity: .65;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    background: linear-gradient(108deg, transparent 0%, transparent 40%, rgba(255, 255, 255, .94) 50%, transparent 60%, transparent 100%);
+    background-size: 260% 100%;
+    background-position: 105% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
     pointer-events: none;
-    transition: opacity .45s var(--ease), transform .45s var(--ease);
+    animation: foxShopSweep 4.8s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+@keyframes foxShopSweep {
+    0% { background-position: 105% 0; opacity: 0; }
+    8% { opacity: 1; }
+    38% { background-position: -5% 0; opacity: 1; }
+    46% { background-position: -5% 0; opacity: 0; }
+    100% { background-position: -5% 0; opacity: 0; }
 }
 .fox-nav-link.is-shop::after {
     width: 28px;
@@ -224,14 +242,7 @@ body.has-fullscreen-hero .fox-header:not(.is-scrolled) .fox-nav-link::after {
 .fox-nav-link.is-shop.is-active {
     background: transparent;
     color: var(--ink);
-    text-shadow: 0 0 18px rgba(195, 174, 125, .48), 0 1px 8px rgba(214, 198, 159, .32);
-}
-.fox-nav-link.is-shop:hover::before,
-.fox-nav-link.is-shop:focus-visible::before,
-.fox-nav-link.is-shop[aria-expanded="true"]::before,
-.fox-nav-link.is-shop.is-active::before {
-    opacity: 1;
-    transform: scale(1.08);
+    text-shadow: 0 0 12px rgba(255, 255, 255, .88), 0 0 24px rgba(255, 255, 255, .48);
 }
 .fox-nav-link.is-shop:hover::after,
 .fox-nav-link.is-shop:focus-visible::after,
@@ -246,14 +257,7 @@ body.has-studio-hero[data-studio-mode="dark"] .fox-header:not(.is-scrolled) .fox
 body.has-fullscreen-arrivals .fox-header:not(.is-scrolled) .fox-nav-link.is-shop,
 body.has-fullscreen-hero .fox-header:not(.is-scrolled) .fox-nav-link.is-shop {
     color: var(--champagne);
-    text-shadow: 0 0 16px rgba(214, 198, 159, .4);
-}
-body.is-home .fox-header:not(.is-scrolled) .fox-nav-link.is-shop::before,
-body.has-studio-hero[data-studio-mode="dark"] .fox-header:not(.is-scrolled) .fox-nav-link.is-shop::before,
-body.has-fullscreen-arrivals .fox-header:not(.is-scrolled) .fox-nav-link.is-shop::before,
-body.has-fullscreen-hero .fox-header:not(.is-scrolled) .fox-nav-link.is-shop::before {
-    background: radial-gradient(ellipse 72% 62% at 50% 54%, rgba(214, 198, 159, .34) 0%, rgba(195, 174, 125, .14) 55%, transparent 100%);
-    opacity: .8;
+    text-shadow: 0 0 11px rgba(255, 255, 255, .42), 0 0 22px rgba(255, 255, 255, .18);
 }
 body.is-home .fox-header:not(.is-scrolled) .fox-nav-link.is-shop:hover,
 body.has-studio-hero[data-studio-mode="dark"] .fox-header:not(.is-scrolled) .fox-nav-link.is-shop:hover,
@@ -273,7 +277,7 @@ body.has-fullscreen-arrivals .fox-header:not(.is-scrolled) .fox-nav-link.is-shop
 body.has-fullscreen-hero .fox-header:not(.is-scrolled) .fox-nav-link.is-shop.is-active {
     background: transparent;
     color: var(--ivory-soft);
-    text-shadow: 0 0 22px rgba(214, 198, 159, .68), 0 0 8px rgba(250, 249, 245, .36);
+    text-shadow: 0 0 14px rgba(255, 255, 255, .64), 0 0 26px rgba(255, 255, 255, .28);
 }
 .fox-header-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0; }
 .fox-icon-btn { position: relative; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 50%; transition: background-color .3s, transform .3s var(--ease); }
@@ -433,6 +437,7 @@ body.has-fullscreen-hero .fox-header:not(.is-scrolled) .fox-nav-link.is-shop.is-
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
     .fox-nav-link { transform: none !important; }
+    .fox-nav-link.is-shop::before { animation: none !important; opacity: 0 !important; }
 }
 
 /* ---------- dropdowns (fox-select.js) ---------- */
