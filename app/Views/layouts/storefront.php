@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/fox-design.css?v=11">
+    <link rel="stylesheet" href="/assets/css/fox-design.css?v=17">
     <?php if (($bodyClass ?? '') === 'is-home'): ?>
         <?php $heroDesktop = $sections['hero']['image_desktop'] ?? '/assets/images/homepage/hero-editorial.jpg'; ?>
         <?php $heroMobile = $sections['hero']['image_mobile'] ?: $heroDesktop; ?>
@@ -69,9 +69,9 @@
         </a>
 
         <nav class="fox-nav" aria-label="Main navigation">
-            <?php foreach (['' => 'Home', 'new-arrivals' => 'New in', 'shop' => 'Shop', 'collections' => 'Collections', 'accessories' => 'Accessories', 'offers' => 'Offers', 'about' => 'About'] as $href => $label): ?>
+            <?php foreach (['' => 'Home', 'new-arrivals' => 'New in', 'collections' => 'Collections', 'shop' => 'Shop', 'accessories' => 'Accessories', 'offers' => 'Offers', 'about' => 'About'] as $href => $label): ?>
                 <?php $url = $href === '' ? '/' : '/' . $href; ?>
-                <a href="<?= $url ?>" class="fox-nav-link<?= $path === $href ? ' is-active' : '' ?>"<?= $href === 'shop' ? ' data-mega aria-haspopup="true" aria-expanded="false" aria-controls="fox-mega-menu"' : '' ?>><?= $label ?></a>
+                <a href="<?= $url ?>" class="fox-nav-link<?= $href === 'shop' ? ' is-shop' : '' ?><?= $path === $href ? ' is-active' : '' ?>"<?= $href === 'shop' ? ' data-mega aria-haspopup="true" aria-expanded="false" aria-controls="fox-mega-menu"' : '' ?>><?= $label ?></a>
             <?php endforeach; ?>
         </nav>
 
@@ -218,9 +218,9 @@
     <nav class="fox-drawer-nav">
         <a href="/">Home</a>
         <a href="/style-studio">Style Studio</a>
-        <a href="/shop">Shop</a>
         <a href="/new-arrivals">New in</a>
         <a href="/collections">Collections</a>
+        <a href="/shop" class="is-shop">Shop</a>
         <a href="/accessories">Accessories</a>
         <?php foreach ($navCategories as $c): ?>
             <?php if ($c['slug'] !== 'accessories'): ?>
@@ -262,7 +262,7 @@
 <?php endif; ?>
 <?php if (! empty($loadStudio)): ?>
     <script src="/assets/js/fox-reel.js?v=9"></script>
-    <script src="/assets/js/fox-studio.js?v=9"></script>
+    <script src="/assets/js/fox-studio.js?v=10"></script>
 <?php endif; ?>
 </body>
 </html>

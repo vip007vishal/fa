@@ -87,6 +87,20 @@ class StudioCycleCollectionsAccessoriesTest extends CIUnitTestCase
         $acc = $this->get('/accessories');
         $acc->assertStatus(200);
         $this->assertStringContainsString('<a href="/accessories" class="fox-nav-link is-active"', $acc->getBody());
+
+        preg_match('/<nav class="fox-nav"[^>]*>(.*?)<\/nav>/s', $home->getBody(), $navMatch);
+        $this->assertNotEmpty($navMatch[1]);
+        preg_match_all('/<a\s+href="([^"]+)"[^>]*class="([^"]+)"[^>]*>([^<]+)<\/a>/', $navMatch[1], $links, PREG_SET_ORDER);
+        $this->assertGreaterThanOrEqual(4, count($links));
+        $this->assertSame('/collections', $links[2][1]);
+        $this->assertSame('Collections', $links[2][3]);
+        $this->assertSame('/shop', $links[3][1]);
+        $this->assertSame('Shop', $links[3][3]);
+        $this->assertStringContainsString('is-shop', $links[3][2]);
+
+        $shop = $this->get('/shop');
+        $shop->assertStatus(200);
+        $this->assertStringContainsString('has-studio-hero', $shop->getBody());
     }
 
     public function testCollectionsPageRendersHeroAndThreePieceOutfits(): void

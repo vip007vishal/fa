@@ -220,6 +220,10 @@
             };
             Object.keys(vars).forEach(function (k) { studio.style.setProperty(k, vars[k]); });
             studio.dataset.mode = theme.contrast_mode;
+            if (document.body.classList.contains('has-studio-hero')) {
+                document.body.dataset.studioMode = theme.contrast_mode;
+                document.body.style.setProperty('--studio-nav-bg', theme.bg_hex);
+            }
             $studio.find('[data-word]').removeClass('is-on').filter('[data-word="' + theme.id + '"]').addClass('is-on');
         }
 
